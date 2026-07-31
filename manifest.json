@@ -54,8 +54,7 @@
         "setting" : {
             "urlCheck" : false
         },
-        "usingComponents" : true,
-		"checkSiteMap":false
+        "usingComponents" : true
     },
     "vueVersion" : "3"
 }

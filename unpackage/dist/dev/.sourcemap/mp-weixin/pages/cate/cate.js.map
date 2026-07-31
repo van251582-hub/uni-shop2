@@ -1,0 +1,1 @@
+{"version":3,"file":"cate.js","sources":["../../../Program Files/HBuilderX/plugins/uniapp-cli-vite/uniPage:/cGFnZXMvY2F0ZS9jYXRlLnZ1ZQ"],"sourcesContent":["import MiniProgramPage from 'D:/Project Management/Uniapp Project/uni-shop-2/pages/cate/cate.vue'\nwx.createPage(MiniProgramPage)"],"names":[],"mappings":";;;;;;;AACA,GAAG,WAAW,eAAe;"}
