@@ -88,6 +88,57 @@ const looseToNumber = (val) => {
   const n2 = parseFloat(val);
   return isNaN(n2) ? val : n2;
 };
+function normalizeClass(value) {
+  let res = "";
+  if (isString(value)) {
+    res = value;
+  } else if (isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const normalized = normalizeClass(value[i]);
+      if (normalized) {
+        res += normalized + " ";
+      }
+    }
+  } else if (isObject(value)) {
+    for (const name in value) {
+      if (value[name]) {
+        res += name + " ";
+      }
+    }
+  }
+  return res.trim();
+}
+const toDisplayString = (val) => {
+  return isString(val) ? val : val == null ? "" : isArray(val) || isObject(val) && (val.toString === objectToString || !isFunction(val.toString)) ? JSON.stringify(val, replacer, 2) : String(val);
+};
+const replacer = (_key, val) => {
+  if (val && val.__v_isRef) {
+    return replacer(_key, val.value);
+  } else if (isMap(val)) {
+    return {
+      [`Map(${val.size})`]: [...val.entries()].reduce(
+        (entries, [key, val2], i) => {
+          entries[stringifySymbol(key, i) + " =>"] = val2;
+          return entries;
+        },
+        {}
+      )
+    };
+  } else if (isSet(val)) {
+    return {
+      [`Set(${val.size})`]: [...val.values()].map((v) => stringifySymbol(v))
+    };
+  } else if (isSymbol(val)) {
+    return stringifySymbol(val);
+  } else if (isObject(val) && !isArray(val) && !isPlainObject(val)) {
+    return String(val);
+  }
+  return val;
+};
+const stringifySymbol = (v, i = "") => {
+  var _a;
+  return isSymbol(v) ? `Symbol(${(_a = v.description) != null ? _a : i})` : v;
+};
 const LOCALE_ZH_HANS = "zh-Hans";
 const LOCALE_ZH_HANT = "zh-Hant";
 const LOCALE_EN = "en";
@@ -5111,6 +5162,8 @@ function vFor(source, renderItem) {
 const o = (value, key) => vOn(value, key);
 const f = (source, renderItem) => vFor(source, renderItem);
 const e = (target, ...sources) => extend(target, ...sources);
+const n$1 = (value) => normalizeClass(value);
+const t = (val) => toDisplayString(val);
 function createApp$1(rootComponent, rootProps = null) {
   rootComponent && (rootComponent.mpType = "app");
   return createVueApp(rootComponent, rootProps).use(plugin);
@@ -5191,9 +5244,9 @@ function assertType(value, type) {
   let valid;
   const expectedType = getType(type);
   if (isSimpleType(expectedType)) {
-    const t = typeof value;
-    valid = t === expectedType.toLowerCase();
-    if (!valid && t === "object") {
+    const t2 = typeof value;
+    valid = t2 === expectedType.toLowerCase();
+    if (!valid && t2 === "object") {
       valid = value instanceof type;
     }
   } else if (expectedType === "Object") {
@@ -7006,9 +7059,9 @@ function isConsoleWritable() {
   return isWritable;
 }
 function initRuntimeSocketService() {
-  const hosts = "198.18.0.1,192.168.0.115,127.0.0.1";
+  const hosts = "192.168.0.115,127.0.0.1";
   const port = "8090";
-  const id = "mp-weixin_Q4TxFa";
+  const id = "mp-weixin_AgCfEM";
   const lazy = typeof swan !== "undefined";
   let restoreError = lazy ? () => {
   } : initOnError();
@@ -9102,10 +9155,10 @@ function createNew(now, sct, scene) {
   cached$2 = next;
   return next;
 }
-function ensureSession(t, ctx) {
+function ensureSession(t2, ctx) {
   const { now, scene = "" } = ctx;
   const snap = ensureCache();
-  if (t === "cold_launch") {
+  if (t2 === "cold_launch") {
     const created = createNew(now, CST.ColdLaunch, scene);
     return { snapshot: created, isNew: true, cst: CST.ColdLaunch };
   }
@@ -9113,7 +9166,7 @@ function ensureSession(t, ctx) {
     const created = createNew(now, CST.ColdLaunch, scene);
     return { snapshot: created, isNew: true, cst: CST.ColdLaunch };
   }
-  if (t === "app_show") {
+  if (t2 === "app_show") {
     const enterCandidates = [];
     if (ctx.backgroundEnteredAt && ctx.backgroundEnteredAt > 0) {
       enterCandidates.push(ctx.backgroundEnteredAt);
@@ -9135,7 +9188,7 @@ function ensureSession(t, ctx) {
       cached$2.bgTs = 0;
     return { snapshot: cached$2, isNew: false, cst: 0 };
   }
-  if (t === "wx_scene_changed") {
+  if (t2 === "wx_scene_changed") {
     if (scene && scene !== snap.lastScene) {
       const created = createNew(now, CST.BackgroundTimeout, scene);
       return { snapshot: created, isNew: true, cst: CST.BackgroundTimeout };
@@ -10115,7 +10168,7 @@ function createCollector(deps) {
   }
   function report(input) {
     tryRun(() => {
-      const t = typeof input.t === "number" ? input.t : deps.nowSec();
+      const t2 = typeof input.t === "number" ? input.t : deps.nowSec();
       const snap = deps.session.getSnapshot();
       let sessionForCtx;
       if (snap) {
@@ -10123,10 +10176,10 @@ function createCollector(deps) {
         sessionForCtx = Object.assign({}, snap, { seq });
       }
       if (snap && input.lt === LT.Event && deps.session.touch) {
-        deps.session.touch(t);
+        deps.session.touch(t2);
       }
       const ctx = Object.assign({}, input, {
-        t,
+        t: t2,
         session: sessionForCtx
       });
       const data = deps.builder.build(ctx);
@@ -10399,10 +10452,10 @@ const REPORT_URL_BASE_OVERHEAD = 256;
 const REPORT_ENCODE_RATIO = 3;
 function buildStatReportUrl(payload, opts) {
   var _a;
-  const t = ((_a = opts.nowMs) !== null && _a !== void 0 ? _a : () => Date.now())();
+  const t2 = ((_a = opts.nowMs) !== null && _a !== void 0 ? _a : () => Date.now())();
   const logs = encodeURIComponent(payload.requests);
   const host2 = opts.host.replace(/\/+$/, "");
-  return host2 + opts.path + "?ProjectId=" + encodeURIComponent(opts.projectId) + "&TopicId=" + encodeURIComponent(opts.topicId) + "&Logs=" + logs + "&Source=webImg&Time=" + t;
+  return host2 + opts.path + "?ProjectId=" + encodeURIComponent(opts.projectId) + "&TopicId=" + encodeURIComponent(opts.topicId) + "&Logs=" + logs + "&Source=webImg&Time=" + t2;
 }
 function summarizeHttpErrorBody(data, maxLen = 320) {
   if (data == null)
@@ -11913,10 +11966,10 @@ function normalizePositiveNumber(value) {
     return value > 0 ? value : void 0;
   }
   if (typeof value === "string") {
-    const t = value.trim();
-    if (t === "")
+    const t2 = value.trim();
+    if (t2 === "")
       return void 0;
-    const n2 = Number(t);
+    const n2 = Number(t2);
     if (Number.isFinite(n2) && n2 > 0)
       return n2;
   }
@@ -11927,10 +11980,10 @@ function normalizeNonNegativeNumber(value) {
     return value >= 0 ? value : void 0;
   }
   if (typeof value === "string") {
-    const t = value.trim();
-    if (t === "")
+    const t2 = value.trim();
+    if (t2 === "")
       return void 0;
-    const n2 = Number(t);
+    const n2 = Number(t2);
     if (Number.isFinite(n2) && n2 >= 0)
       return n2;
   }
@@ -12105,7 +12158,9 @@ exports.createSSRApp = createSSRApp;
 exports.e = e;
 exports.f = f;
 exports.index = index;
+exports.n = n$1;
 exports.o = o;
 exports.onLoad = onLoad;
 exports.ref = ref;
+exports.t = t;
 //# sourceMappingURL=../../.sourcemap/mp-weixin/common/vendor.js.map
