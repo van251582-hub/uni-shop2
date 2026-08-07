@@ -40,3 +40,9 @@ swiper image {
   top: 0;
   z-index: 999;
 }
+.search-box {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+  z-index: 999;
+}

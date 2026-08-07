@@ -1,4 +1,10 @@
 <template>
+	
+	<view>
+		<!-- 自定义搜索框 -->
+		<my-search @click="gotoSearch"></my-search>
+	</view>
+	
 	<view>
 		<view class="scroll-view-container">
 			<!-- 左侧的滚动视图区域 -->
@@ -79,7 +85,12 @@
 			url: '/subpkg/goods_list/goods_list?cid=' + item3.cat_id
 		})
 	}
-
+	
+	const gotoSearch =() =>{
+		uni.navigateTo({
+			url: '/subpkg/search/search'
+		})
+	}
 
 	onLoad(() => {
 		const sysInfo = uni.getSystemInfoSync()

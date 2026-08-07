@@ -4,7 +4,7 @@
       "list": [
         {
           "name": "pages/cate/cate",
-          "pathName": "pages/cate/cate",
+          "pathName": "subpkg/search/search",
           "query": "",
           "scene": null,
           "launchMode": "default"
