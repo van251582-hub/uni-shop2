@@ -4,8 +4,8 @@
       "list": [
         {
           "name": "subpkg/goods_list/goods_list",
-          "pathName": "subpkg/goods_list/goods_list",
-          "query": "cid=5",
+          "pathName": "subpkg/goods_detail/goods_detail",
+          "query": "goods_id=395",
           "scene": null,
           "launchMode": "default"
         }

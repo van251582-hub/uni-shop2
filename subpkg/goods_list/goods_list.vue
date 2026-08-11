@@ -10,7 +10,6 @@
 
 <script setup>
 	import { ref } from 'vue'
-	// 关键改动 1：必须在此处导入 onReachBottom 钩子
 	import { onLoad, onReachBottom,onPullDownRefresh } from '@dcloudio/uni-app'
 
 	const queryObj = ref({
