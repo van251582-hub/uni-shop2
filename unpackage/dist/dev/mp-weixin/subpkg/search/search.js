@@ -76,7 +76,7 @@ const _sfc_main = {
         c: common_vendor.f(searchResults.value, (item, i, i0) => {
           return {
             a: common_vendor.t(item.goods_name),
-            b: "0cdf85d8-1-" + i0,
+            b: "76a46a5b-1-" + i0,
             c: i,
             d: common_vendor.o(($event) => gotoDetail(item.goods_id), i)
           };
@@ -96,7 +96,7 @@ const _sfc_main = {
           return {
             a: i,
             b: common_vendor.o(($event) => gotoGoodsList(), i),
-            c: "0cdf85d8-3-" + i0,
+            c: "76a46a5b-3-" + i0,
             d: common_vendor.p({
               text: item
             })

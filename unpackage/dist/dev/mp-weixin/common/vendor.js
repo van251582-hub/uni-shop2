@@ -5338,9 +5338,11 @@ var plugin = {
     initApp(app);
     app.config.globalProperties.pruneComponentPropsCache = pruneComponentPropsCache;
     const oldMount = app.mount;
-    app.mount = function mount(rootContainer) {
-      const instance2 = oldMount.call(app, rootContainer);
-      const createApp2 = getCreateApp();
+    app.mount = function mount(rootContainer, subpackageRoot, options) {
+      const hasSubpackageRoot = typeof subpackageRoot === "string";
+      const root = hasSubpackageRoot ? subpackageRoot : void 0;
+      const instance2 = hasSubpackageRoot ? oldMount.call(app, rootContainer) : oldMount.apply(app, arguments);
+      const createApp2 = getCreateApp(root, options);
       if (createApp2) {
         createApp2(instance2);
       } else {
@@ -5352,13 +5354,24 @@ var plugin = {
     };
   }
 };
-function getCreateApp() {
-  const method = "createApp";
+function getCreateApp(subpackageRoot, options) {
+  const root = normalizeSubpackageRoot$1(subpackageRoot);
+  const method = root && (options === null || options === void 0 ? void 0 : options.independent) ? "createIndependentSubpackageApp" : root || "" ? "createSubpackageApp" : "createApp";
+  const createApp2 = method === "createIndependentSubpackageApp" && (options === null || options === void 0 ? void 0 : options.createApp) ? options.createApp : getGlobalCreateApp(method);
+  if (createApp2 && root && (method === "createSubpackageApp" || method === "createIndependentSubpackageApp")) {
+    return (instance2) => createApp2(instance2, root);
+  }
+  return createApp2;
+}
+function getGlobalCreateApp(method) {
   if (typeof global !== "undefined" && typeof global[method] !== "undefined") {
     return global[method];
   } else if (typeof my !== "undefined") {
     return my[method];
   }
+}
+function normalizeSubpackageRoot$1(root) {
+  return typeof root === "string" ? root.replace(/^\/+|\/+$/g, "") : void 0;
 }
 function stringifyStyle(value) {
   if (isString(value)) {
@@ -5440,6 +5453,8 @@ const bubbles = [
 ];
 function patchMPEvent(event, instance2) {
   if (event.type && event.target) {
+    event.target;
+    event.currentTarget;
     event.preventDefault = NOOP;
     event.stopPropagation = NOOP;
     event.stopImmediatePropagation = NOOP;
@@ -6449,9 +6464,9 @@ function populateParameters(fromRes, toRes) {
     appVersion: "1.0.0",
     appVersionCode: "100",
     appLanguage: getAppLanguage(hostLanguage),
-    uniCompileVersion: "5.15",
-    uniCompilerVersion: "5.15",
-    uniRuntimeVersion: "5.15",
+    uniCompileVersion: "5.23",
+    uniCompilerVersion: "5.23",
+    uniRuntimeVersion: "5.23",
     uniPlatform: "mp-weixin",
     deviceBrand,
     deviceModel: model,
@@ -6611,9 +6626,9 @@ const getAppBaseInfo = {
       hostTheme: theme,
       isUniAppX: false,
       uniPlatform: "mp-weixin",
-      uniCompileVersion: "5.15",
-      uniCompilerVersion: "5.15",
-      uniRuntimeVersion: "5.15"
+      uniCompileVersion: "5.23",
+      uniCompilerVersion: "5.23",
+      uniRuntimeVersion: "5.23"
     };
     try {
       if (typeof wx.getAccountInfoSync === "function") {
@@ -6712,6 +6727,9 @@ const baseApis = {
   invokePushCallback,
   __f__
 };
+function normalizeApi(name, api) {
+  return api;
+}
 function initUni(api, protocols2, platform = wx) {
   const wrapper = initWrapper(protocols2);
   const UniProxyHandlers = {
@@ -6720,12 +6738,12 @@ function initUni(api, protocols2, platform = wx) {
         return target[key];
       }
       if (hasOwn$1(api, key)) {
-        return promisify(key, api[key]);
+        return normalizeApi(key, promisify(key, api[key]));
       }
       if (hasOwn$1(baseApis, key)) {
-        return promisify(key, baseApis[key]);
+        return normalizeApi(key, promisify(key, baseApis[key]));
       }
-      return promisify(key, wrapper(key, platform[key]));
+      return normalizeApi(key, promisify(key, wrapper(key, platform[key])));
     }
   };
   return new Proxy({}, UniProxyHandlers);
@@ -7403,10 +7421,34 @@ function isConsoleWritable() {
   console.log = value;
   return isWritable;
 }
+const UNI_CONSOLE_RUNTIME_PROMISE = "__uni_console_runtime_promise__";
 function initRuntimeSocketService() {
   const hosts = "192.168.0.115,127.0.0.1";
   const port = "8090";
-  const id = "mp-weixin_ocbr3b";
+  const id = "mp-weixin_Mpj209";
+  const runtimeGlobal = getRuntimeGlobal();
+  const existingPromise = runtimeGlobal === null || runtimeGlobal === void 0 ? void 0 : runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE];
+  if (existingPromise) {
+    return existingPromise;
+  }
+  let runtimePromise = initRuntimeSocketServiceOnce(hosts, port, id);
+  if (runtimeGlobal) {
+    runtimePromise = runtimePromise.then((success) => {
+      if (!success && runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE] === runtimePromise) {
+        delete runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE];
+      }
+      return success;
+    }, (error) => {
+      if (runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE] === runtimePromise) {
+        delete runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE];
+      }
+      throw error;
+    });
+    runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE] = runtimePromise;
+  }
+  return runtimePromise;
+}
+function initRuntimeSocketServiceOnce(hosts, port, id) {
   const lazy = typeof swan !== "undefined";
   let restoreError = lazy ? () => {
   } : initOnError();
@@ -7456,27 +7498,42 @@ const ERROR_CHAR = "‌";
 function wrapError(error) {
   return `${ERROR_CHAR}${error}${ERROR_CHAR}`;
 }
-function initMiniProgramGlobalFlag() {
+function getRuntimeGlobal() {
+  const miniProgramGlobal = getMiniProgramGlobal();
+  if (miniProgramGlobal) {
+    return miniProgramGlobal;
+  }
+  if (typeof globalThis !== "undefined") {
+    return globalThis;
+  }
+}
+function getMiniProgramGlobal() {
   if (typeof wx$1 !== "undefined") {
-    wx$1.__uni_console__ = true;
+    return wx$1;
   } else if (typeof my !== "undefined") {
-    my.__uni_console__ = true;
+    return my;
   } else if (typeof tt !== "undefined") {
-    tt.__uni_console__ = true;
+    return tt;
   } else if (typeof swan !== "undefined") {
-    swan.__uni_console__ = true;
+    return swan;
   } else if (typeof qq !== "undefined") {
-    qq.__uni_console__ = true;
+    return qq;
   } else if (typeof ks !== "undefined") {
-    ks.__uni_console__ = true;
+    return ks;
   } else if (typeof jd !== "undefined") {
-    jd.__uni_console__ = true;
+    return jd;
   } else if (typeof xhs !== "undefined") {
-    xhs.__uni_console__ = true;
+    return xhs;
   } else if (typeof has !== "undefined") {
-    has.__uni_console__ = true;
+    return has;
   } else if (typeof qa !== "undefined") {
-    qa.__uni_console__ = true;
+    return qa;
+  }
+}
+function initMiniProgramGlobalFlag() {
+  const miniProgramGlobal = getMiniProgramGlobal();
+  if (miniProgramGlobal) {
+    miniProgramGlobal.__uni_console__ = true;
   }
 }
 initRuntimeSocketService();
@@ -7757,6 +7814,45 @@ const findMixinRuntimeHooks = /* @__PURE__ */ once(() => {
 function initMixinRuntimeHooks(mpOptions) {
   initHooks(mpOptions, findMixinRuntimeHooks());
 }
+let runtimeSubpackageRoot;
+const runtimeSubpackages = /* @__PURE__ */ Object.create(null);
+function resolveSubpackageRoot(root) {
+  return normalizeSubpackageRoot(root) || normalizeSubpackageRoot("");
+}
+function setRuntimeSubpackageRoot(root) {
+  runtimeSubpackageRoot = normalizeSubpackageRoot(root);
+}
+function getRuntimeSubpackageRoot() {
+  return runtimeSubpackageRoot;
+}
+function setSubpackageAppVm(root, vm, independent) {
+  const subpackageRoot = normalizeSubpackageRoot(root);
+  if (!subpackageRoot) {
+    return;
+  }
+  setRuntimeSubpackageRoot(subpackageRoot);
+  if (independent) {
+    runtimeSubpackages[subpackageRoot] = {
+      $vm: vm
+    };
+  } else {
+    const globalObject = wx;
+    (globalObject.$subpackages || (globalObject.$subpackages = {}))[subpackageRoot] = {
+      $vm: vm
+    };
+  }
+}
+function getSubpackageAppVm() {
+  var _a, _b, _c;
+  const subpackageRoot = getRuntimeSubpackageRoot();
+  if (!subpackageRoot) {
+    return;
+  }
+  return ((_a = runtimeSubpackages[subpackageRoot]) === null || _a === void 0 ? void 0 : _a.$vm) || ((_c = (_b = wx.$subpackages) === null || _b === void 0 ? void 0 : _b[subpackageRoot]) === null || _c === void 0 ? void 0 : _c.$vm);
+}
+function normalizeSubpackageRoot(root) {
+  return typeof root === "string" ? root.replace(/^\/+|\/+$/g, "") : void 0;
+}
 const HOOKS = [
   ON_SHOW,
   ON_HIDE,
@@ -7809,7 +7905,7 @@ function initCreateApp(parseAppOptions) {
   };
 }
 function initCreateSubpackageApp(parseAppOptions) {
-  return function createApp2(vm) {
+  return function createApp2(vm, root) {
     const appOptions = parseApp(vm);
     const app = isFunction(getApp) && getApp({
       allowDefault: true
@@ -7831,6 +7927,12 @@ function initCreateSubpackageApp(parseAppOptions) {
       }
     });
     initAppLifecycle(appOptions, vm);
+    setSubpackageAppVm(resolveSubpackageRoot(root), vm);
+  };
+}
+function initCreateIndependentSubpackageApp() {
+  return function createApp2(vm, root) {
+    setSubpackageAppVm(resolveSubpackageRoot(root), vm, true);
   };
 }
 function initAppLifecycle(appOptions, vm) {
@@ -8169,21 +8271,44 @@ function initCreateComponent(parseOptions2) {
 }
 let $createComponentFn;
 let $destroyComponentFn;
+let $createComponentAppVm;
+let $destroyComponentAppVm;
+const componentAppVmMap = /* @__PURE__ */ new WeakMap();
 function getAppVm() {
+  const subpackageAppVm = getSubpackageAppVm();
+  if (subpackageAppVm) {
+    return subpackageAppVm;
+  }
   return getApp().$vm;
 }
 function $createComponent(initialVNode, options) {
-  if (!$createComponentFn) {
-    $createComponentFn = getAppVm().$createComponent;
+  const appVm = getAppVm();
+  if (!$createComponentFn || $createComponentAppVm !== appVm) {
+    $createComponentAppVm = appVm;
+    $createComponentFn = appVm.$createComponent;
   }
   const proxy = $createComponentFn(initialVNode, options);
-  return getExposeProxy(proxy.$) || proxy;
+  const exposeProxy = getComponentExposeProxy(proxy);
+  componentAppVmMap.set(proxy, appVm);
+  if (exposeProxy && typeof exposeProxy === "object") {
+    componentAppVmMap.set(exposeProxy, appVm);
+  }
+  return exposeProxy || proxy;
 }
 function $destroyComponent(instance2) {
-  if (!$destroyComponentFn) {
-    $destroyComponentFn = getAppVm().$destroyComponent;
+  const appVm = componentAppVmMap.get(instance2) || getAppVm();
+  if (!$destroyComponentFn || $destroyComponentAppVm !== appVm) {
+    $destroyComponentAppVm = appVm;
+    $destroyComponentFn = appVm.$destroyComponent;
   }
-  return $destroyComponentFn(instance2);
+  try {
+    return $destroyComponentFn(instance2);
+  } finally {
+    componentAppVmMap.delete(instance2);
+  }
+}
+function getComponentExposeProxy(proxy) {
+  return typeof getExposeProxy === "function" ? getExposeProxy(proxy.$) : void 0;
 }
 function parsePage(vueOptions, parseOptions2) {
   const { parse: parse2, mocks: mocks2, isPage: isPage2, initRelation: initRelation2, handleLink: handleLink2, initLifetimes: initLifetimes2 } = parseOptions2;
@@ -8346,12 +8471,17 @@ const createPage = initCreatePage(parseOptions);
 const createComponent = initCreateComponent(parseOptions);
 const createPluginApp = initCreatePluginApp();
 const createSubpackageApp = initCreateSubpackageApp();
+const createIndependentSubpackageApp = initCreateIndependentSubpackageApp();
+const isIndependentRuntime = typeof __UNI_MP_INDEPENDENT_RUNTIME__ !== "undefined" && __UNI_MP_INDEPENDENT_RUNTIME__ === true;
 {
-  wx.createApp = global.createApp = createApp;
-  wx.createPage = createPage;
-  wx.createComponent = createComponent;
-  wx.createPluginApp = global.createPluginApp = createPluginApp;
-  wx.createSubpackageApp = global.createSubpackageApp = createSubpackageApp;
+  if (!isIndependentRuntime) {
+    wx.createApp = global.createApp = createApp;
+    wx.createPage = createPage;
+    wx.createComponent = createComponent;
+    wx.createPluginApp = global.createPluginApp = createPluginApp;
+    wx.createSubpackageApp = global.createSubpackageApp = createSubpackageApp;
+    wx.createIndependentSubpackageApp = global.createIndependentSubpackageApp = createIndependentSubpackageApp;
+  }
 }
 class Request {
   constructor(options = {}) {
@@ -8782,7 +8912,7 @@ function fullKey(key) {
   const appid = "default";
   return `${NAMESPACE_ROOT}:${appid}:${key}`;
 }
-function getUni$9() {
+function getUni$a() {
   const raw = resolveUniRuntime();
   const u = raw != null && typeof raw === "object" ? raw : void 0;
   if (!u || typeof u.getStorageSync !== "function") {
@@ -8795,7 +8925,7 @@ function get(key) {
   if (cache.has(fk))
     return cache.get(fk);
   try {
-    const raw = getUni$9().getStorageSync(fk);
+    const raw = getUni$a().getStorageSync(fk);
     if (raw === "" || raw === null || raw === void 0) {
       cache.set(fk, void 0);
       return void 0;
@@ -8812,7 +8942,7 @@ function safeRead(key) {
   if (cache.has(fk))
     return { ok: true, value: cache.get(fk) };
   try {
-    const raw = getUni$9().getStorageSync(fk);
+    const raw = getUni$a().getStorageSync(fk);
     if (raw === "" || raw === null || raw === void 0) {
       cache.set(fk, void 0);
       return { ok: true, value: void 0 };
@@ -8833,7 +8963,7 @@ function set(key, value) {
   cache.set(fk, value);
   knownKeys.add(fk);
   try {
-    getUni$9().setStorageSync(fk, value);
+    getUni$a().setStorageSync(fk, value);
   } catch (_a) {
   }
 }
@@ -8841,7 +8971,7 @@ function remove(key) {
   const fk = fullKey(key);
   cache.set(fk, void 0);
   try {
-    getUni$9().removeStorageSync(fk);
+    getUni$a().removeStorageSync(fk);
   } catch (_a) {
   }
 }
@@ -8858,7 +8988,7 @@ function batchSet(entries) {
 function clearNamespace() {
   let uni2;
   try {
-    uni2 = getUni$9();
+    uni2 = getUni$a();
   } catch (_a) {
   }
   for (const fk of Array.from(knownKeys)) {
@@ -9637,7 +9767,7 @@ function getCurrentRouteWithQuery(pageVm) {
   }
   return getCurrentRoute(vm);
 }
-function getUni$8() {
+function getUni$9() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -9645,7 +9775,7 @@ function getLaunchScene(override) {
   if (override !== void 0 && override !== null && override !== "") {
     return String(override);
   }
-  const u = getUni$8();
+  const u = getUni$9();
   if (typeof (u === null || u === void 0 ? void 0 : u.getLaunchOptionsSync) !== "function")
     return "";
   if (!isMp())
@@ -9656,7 +9786,7 @@ function getLaunchScene(override) {
     return scene === void 0 || scene === null ? "" : String(scene);
   }, "");
 }
-function getUni$7() {
+function getUni$8() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -9667,7 +9797,7 @@ function getPushClientId(opts = {}) {
       resolve2({ ok: false, cid: "", reason: "disabled" });
       return;
     }
-    const u = getUni$7();
+    const u = getUni$8();
     if (!u || typeof u.getPushClientId !== "function") {
       resolve2({ ok: false, cid: "", reason: "unsupported" });
       return;
@@ -10052,7 +10182,7 @@ function handleError(app, e2) {
     }, 0);
   }, void 0);
 }
-function getUni$6() {
+function getUni$7() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -10075,7 +10205,7 @@ const uniAppHookRegistry = {
 function tryBindUniAppLifecycle(app, opts = {}) {
   if (!shouldBindUniAppLifecycle())
     return false;
-  const u = getUni$6();
+  const u = getUni$7();
   if (!u)
     return false;
   if (!uniAppHookRegistry.showBound && typeof u.onAppShow === "function") {
@@ -10093,7 +10223,7 @@ function tryBindUniAppLifecycle(app, opts = {}) {
 function unbindUniAppLifecycle() {
   if (!uniAppHookRegistry.showBound && !uniAppHookRegistry.hideBound)
     return;
-  const cur = getUni$6();
+  const cur = getUni$7();
   if (uniAppHookRegistry.showBound && uniAppHookRegistry.appShowCb && (cur === null || cur === void 0 ? void 0 : cur.offAppShow)) {
     tryRun(() => cur.offAppShow(uniAppHookRegistry.appShowCb), void 0);
   }
@@ -10162,7 +10292,7 @@ function bindLifecycle(app, opts = {}) {
     }
   };
 }
-const STAT_VERSION_PUBLIC = "5.15";
+const STAT_VERSION_PUBLIC = "5.23";
 const STAT_URL = "https://tongji.dcloud.io/uni/stat";
 const STAT_H5_URL = "https://tongji.dcloud.io/uni/stat.gif";
 const REPORT_INTERVAL_SEC = 10;
@@ -10540,6 +10670,18 @@ function createCollector(deps) {
       var _a, _b, _c, _d, _e;
       if (!deps.queue.shouldFlush(force))
         return;
+      if (deps.isNetworkOffline) {
+        let offline = false;
+        try {
+          offline = yield deps.isNetworkOffline();
+        } catch (_f) {
+          offline = false;
+        }
+        if (offline) {
+          logger.warn("[uni统计 2.0] 当前无网络，延后 flush");
+          return;
+        }
+      }
       const snapshot = deps.queue.flush();
       if (!snapshot)
         return;
@@ -10629,6 +10771,18 @@ function createCollector(deps) {
   }
   function recoverRetry() {
     return __awaiter(this, void 0, void 0, function* () {
+      if (deps.isNetworkOffline) {
+        let offline = false;
+        try {
+          offline = yield deps.isNetworkOffline();
+        } catch (_a) {
+          offline = false;
+        }
+        if (offline) {
+          logger.warn("[uni统计 2.0] 当前无网络，延后续传重试");
+          return;
+        }
+      }
       const items = deps.retry.loadAll();
       if (items.length === 0)
         return;
@@ -10693,7 +10847,7 @@ function createCollector(deps) {
   }
   return { report, flush: flush2, recoverRetry, destroy };
 }
-function getUni$5() {
+function getUni$6() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -10726,7 +10880,7 @@ function createHttpChannel(opts = {}) {
       if (tryImageRequest(payload, h5Url))
         return Promise.resolve();
     }
-    const u = getUni$5();
+    const u = getUni$6();
     if (!u || typeof u.request !== "function") {
       return Promise.reject(new Error("uni.request unavailable"));
     }
@@ -10768,7 +10922,7 @@ function createHttpChannel(opts = {}) {
   return {
     name: "1.0",
     available() {
-      const u = getUni$5();
+      const u = getUni$6();
       return !!(u && typeof u.request === "function");
     },
     send(payload) {
@@ -10789,7 +10943,7 @@ function createHttpChannel(opts = {}) {
 }
 const WEBTRACK_API_PATH = "/WebTrack";
 const WEBTRACK_BEACON_PATH = "/WebTrack.gif";
-function getUni$4() {
+function getUni$5() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -10981,7 +11135,7 @@ function createImageChannel(opts = {}) {
     return url;
   }
   function webTrackGetViaRequest(url) {
-    const u = getUni$4();
+    const u = getUni$5();
     if (!u || typeof u.request !== "function") {
       return Promise.reject(new PermanentChannelError("当前环境无法完成统计上报"));
     }
@@ -11023,7 +11177,7 @@ function createImageChannel(opts = {}) {
   }
   function onceH5(payload) {
     const g = getGlobalObject();
-    const u = getUni$4();
+    const u = getUni$5();
     const hasRequest = !!(u && typeof u.request === "function");
     if (preferBeacon && typeof g.fetch === "function") {
       return fetchBeaconAwait(preflightUrl(payload, WEBTRACK_BEACON_PATH), timeoutMs);
@@ -11227,8 +11381,25 @@ function createStatDataBuilder(deps) {
   }
   return { build };
 }
+function normalizeChannelValue(value) {
+  if (typeof value === "string")
+    return value;
+  if (typeof value === "number" && Number.isFinite(value))
+    return String(value);
+  return "";
+}
+function getAppChannel() {
+  if (!isApp())
+    return "";
+  const plus = getGlobalObject().plus;
+  const raw = tryRun(() => {
+    var _a;
+    return (_a = plus === null || plus === void 0 ? void 0 : plus.runtime) === null || _a === void 0 ? void 0 : _a.channel;
+  }, void 0);
+  return normalizeChannelValue(raw);
+}
 let cachedStatic = null;
-function getUni$3() {
+function getUni$4() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -11259,7 +11430,7 @@ function mergeSystemSnapshots(...parts) {
   return out;
 }
 function mergedSystemInfo() {
-  const u = getUni$3();
+  const u = getUni$4();
   const sync = u && typeof u.getSystemInfoSync === "function" ? tryRun(() => u.getSystemInfoSync(), null) : null;
   const device = u && typeof u.getDeviceInfo === "function" ? tryRun(() => u.getDeviceInfo(), null) : null;
   const appBase = u && typeof u.getAppBaseInfo === "function" ? tryRun(() => u.getAppBaseInfo(), null) : null;
@@ -11341,7 +11512,7 @@ function getLocaleAndScreen() {
   };
 }
 let cached$1 = null;
-function getUni$2() {
+function getUni$3() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -11349,7 +11520,7 @@ function getPlus() {
   return getGlobalObject().plus;
 }
 function getMpTdaid(platform) {
-  const u = getUni$2();
+  const u = getUni$3();
   switch (platform) {
     case "wx":
     case "qq": {
@@ -11542,7 +11713,7 @@ function add(api, handlers) {
       installedFanout.delete(api);
       if (prev) {
         try {
-          getUni$1().removeInterceptor(api, prev);
+          getUni$2().removeInterceptor(api, prev);
         } catch (_a2) {
         }
       }
@@ -11596,7 +11767,7 @@ function reinstall(api) {
     return;
   const fanout = buildFanout(set2);
   try {
-    const uni2 = getUni$1();
+    const uni2 = getUni$2();
     const prev = installedFanout.get(api);
     if (prev) {
       try {
@@ -11609,7 +11780,7 @@ function reinstall(api) {
   } catch (_b) {
   }
 }
-function getUni$1() {
+function getUni$2() {
   const raw = resolveUniRuntime();
   const u = raw != null && typeof raw === "object" ? raw : void 0;
   if (!u)
@@ -11766,6 +11937,91 @@ function selectChannel(opts) {
   }
   logger.warn("[uni统计 2.0] 无可用上报线路");
   return void 0;
+}
+const DEFAULT_RESULT = { net: "unknown", raw: "" };
+const NET_MAP = {
+  wifi: "wifi",
+  "2g": "2g",
+  "3g": "3g",
+  "4g": "4g",
+  "5g": "5g",
+  ethernet: "ethernet",
+  none: "none",
+  unknown: "unknown"
+};
+function getUni$1() {
+  const u = resolveUniRuntime();
+  return u != null && typeof u === "object" ? u : void 0;
+}
+function normalizeNet(raw) {
+  var _a;
+  if (typeof raw !== "string" || raw.length === 0)
+    return "unknown";
+  return (_a = NET_MAP[raw.toLowerCase()]) !== null && _a !== void 0 ? _a : "unknown";
+}
+function getNet(timeoutMs = 1500) {
+  return new Promise((resolve2) => {
+    const u = getUni$1();
+    if (!u || typeof u.getNetworkType !== "function") {
+      resolve2(DEFAULT_RESULT);
+      return;
+    }
+    let settled = false;
+    const finish = (r) => {
+      if (settled)
+        return;
+      settled = true;
+      resolve2(r);
+    };
+    const timer = setTimeout(() => finish(DEFAULT_RESULT), timeoutMs);
+    tryRun(() => u.getNetworkType({
+      success: (res) => {
+        var _a;
+        clearTimeout(timer);
+        const raw = (_a = res === null || res === void 0 ? void 0 : res.networkType) !== null && _a !== void 0 ? _a : "";
+        finish({ net: normalizeNet(raw), raw });
+      },
+      fail: () => {
+        clearTimeout(timer);
+        finish(DEFAULT_RESULT);
+      }
+    }), void 0);
+  });
+}
+function onChange(cb) {
+  const u = getUni$1();
+  if (!u || typeof u.onNetworkStatusChange !== "function") {
+    return () => {
+    };
+  }
+  const wrapped = (res) => {
+    var _a;
+    const raw = (_a = res === null || res === void 0 ? void 0 : res.networkType) !== null && _a !== void 0 ? _a : "";
+    const net = (res === null || res === void 0 ? void 0 : res.isConnected) === false ? "none" : normalizeNet(raw);
+    tryRun(() => cb({ net, raw }), void 0);
+  };
+  tryRun(() => u.onNetworkStatusChange(wrapped), void 0);
+  return () => {
+    if (typeof u.offNetworkStatusChange === "function") {
+      tryRun(() => u.offNetworkStatusChange(wrapped), void 0);
+    }
+  };
+}
+function isOfflineNetResult(r) {
+  return r.net === "none";
+}
+function isNetworkOffline() {
+  return __awaiter(this, void 0, void 0, function* () {
+    const r = yield getNet();
+    return isOfflineNetResult(r);
+  });
+}
+function onNetworkOnline(cb) {
+  return onChange((r) => {
+    if (isOfflineNetResult(r))
+      return;
+    cb();
+  });
 }
 const STORAGE_KEY$1 = "queue";
 const DEFAULT_SINGLE_EVENT_MAX_BYTES = SINGLE_EVENT_MAX_BYTES;
@@ -12073,6 +12329,13 @@ class StatApp {
     if (!overrides.skipRecoverRetry) {
       void this.collector.recoverRetry().catch((e2) => logger.warn("[uni统计 2.0] recoverRetry failed", e2));
     }
+    this.uninstallNetworkWatch = tryRun(() => onNetworkOnline(() => {
+      const c = this.collector;
+      if (!c)
+        return;
+      void c.recoverRetry().catch((e2) => logger.warn("[uni统计 2.0] recoverRetry on online failed", e2));
+      void c.flush(true).catch((e2) => logger.warn("[uni统计 2.0] flush on online failed", e2));
+    }), void 0);
     this.installed = true;
   }
   /**
@@ -12135,6 +12398,10 @@ ${(_a = err.stack) !== null && _a !== void 0 ? _a : ""}` : typeof err === "strin
       tryRun(() => this.uninstallInterceptors(), void 0);
     }
     this.uninstallInterceptors = void 0;
+    if (this.uninstallNetworkWatch) {
+      tryRun(() => this.uninstallNetworkWatch(), void 0);
+    }
+    this.uninstallNetworkWatch = void 0;
     if (this.collector) {
       tryRun(() => this.collector.destroy(), void 0);
     }
@@ -12146,15 +12413,27 @@ ${(_a = err.stack) !== null && _a !== void 0 ? _a : ""}` : typeof err === "strin
     this.config = void 0;
     this.installed = false;
   }
+  /**
+   * 解析上行渠道字段 `ch`。
+   *
+   * 优先级：显式配置（manifest / install 入参）> `plus.runtime.channel`（云打包渠道包）> `''`。
+   * 与私有版一致，默认从原生运行时读取；仅当业务方显式传入非空 `ch` 时才覆盖。
+   */
+  resolveChannel(explicit) {
+    if (typeof explicit === "string" && explicit.length > 0) {
+      return explicit;
+    }
+    return getAppChannel();
+  }
   normalizeConfig(c) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d;
     return {
       ak: (_a = c.ak) !== null && _a !== void 0 ? _a : getAppId$1(),
       v: c.v,
-      ch: (_b = c.ch) !== null && _b !== void 0 ? _b : "",
-      version: (_c = c.version) !== null && _c !== void 0 ? _c : "image",
-      backgroundTimeoutSec: (_d = c.backgroundTimeoutSec) !== null && _d !== void 0 ? _d : 300,
-      pageInactiveTimeoutSec: (_e = c.pageInactiveTimeoutSec) !== null && _e !== void 0 ? _e : 1800,
+      ch: this.resolveChannel(c.ch),
+      version: (_b = c.version) !== null && _b !== void 0 ? _b : "image",
+      backgroundTimeoutSec: (_c = c.backgroundTimeoutSec) !== null && _c !== void 0 ? _c : 300,
+      pageInactiveTimeoutSec: (_d = c.pageInactiveTimeoutSec) !== null && _d !== void 0 ? _d : 1800,
       reportIntervalSec: typeof c.reportIntervalSec === "number" ? c.reportIntervalSec : REPORT_INTERVAL_SEC,
       // collectItems 默认值与私有版严格对齐：push 默认关闭、页面日志默认开启
       enablePush: c.enablePush === true,
@@ -12243,7 +12522,8 @@ ${(_a = err.stack) !== null && _a !== void 0 ? _a : ""}` : typeof err === "strin
       config: { usv: STAT_VERSION_PUBLIC },
       nowMs,
       nowSec,
-      firstFlushDeferMs: getRawPlatform() === "mp-weixin" && MP_WEIXIN_USE_PRELOAD_ASSETS_REPORT ? MP_WEIXIN_PRELOAD_FIRST_FLUSH_DELAY_MS : 0
+      firstFlushDeferMs: getRawPlatform() === "mp-weixin" && MP_WEIXIN_USE_PRELOAD_ASSETS_REPORT ? MP_WEIXIN_PRELOAD_FIRST_FLUSH_DELAY_MS : 0,
+      isNetworkOffline
     };
     return Object.assign(base, patch2);
   }
@@ -12490,7 +12770,9 @@ function mountUniReport(app) {
 }
 installPublicStat();
 const createLifeCycleHook = (lifecycle, flag = 0) => (hook, target = getCurrentInstance()) => {
-  !isInSSRComponentSetup && injectHook(lifecycle, hook, target);
+  if (isInSSRComponentSetup)
+    return;
+  injectHook(lifecycle, hook, target);
 };
 const onLoad = /* @__PURE__ */ createLifeCycleHook(
   ON_LOAD,
