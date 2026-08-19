@@ -1,12 +1,11 @@
 <template>
-	<view v-if="goods_info.goods_name">
+	<view v-if="goods_info.goods_name" class="goods-detail-container">
 		<!-- 轮播图区域 -->
 		<swiper :indicator-dots="true" :autoplay="true" :interval="3000" :duration="1000" :circular="true">
 		  <swiper-item v-for="(item, i) in goods_info.pics" :key="i">
 		    <image :src="item.pics_big" @click="preview(i)"></image>
 		  </swiper-item>
 		</swiper>
-		
 		
 		<!-- 商品信息区域 -->
 		<view class="goods-info-box">
@@ -23,7 +22,7 @@
 		    </view>
 		  </view>
 		  <!-- 运费 -->
-		  <view class="yf">快递：免运费</view>
+		  <view class="yf">快递：免运费 -- 购物车数量：{{total}}</view>
 		</view>
 		
 		<!-- 商品详情信息 -->
@@ -31,26 +30,27 @@
 		
 		<!-- 商品导航组件 -->
 		<view class="goods_nav">
-		  <!-- fill 控制右侧按钮的样式 -->
-		  <!-- options 左侧按钮的配置项 -->
-		  <!-- buttonGroup 右侧按钮的配置项 -->
-		  <!-- click 左侧按钮的点击事件处理函数 -->
-		  <!-- buttonClick 右侧按钮的点击事件处理函数 -->
 		  <uni-goods-nav :fill="true" :options="options" :buttonGroup="buttonGroup" @click="onClick" @buttonClick="buttonClick" />
 		</view>
-		
-		
 	</view>
 </template>
 
 <script setup>
-	import { ref, reactive  } from 'vue'
-	import { onLoad } from '@dcloudio/uni-app'
+	import { ref, reactive, computed, watch } from 'vue'
+	import { onLoad,onShow } from '@dcloudio/uni-app'
+	import { useStore } from 'vuex'
+	
+	// 1. 获取 store 实例
+	const store = useStore()
+	
+	// 2. 先声明 cart 和 total（必须放在 options 之前）
+	const cart = computed(() => store.state.m_cart.cart)
+	const total = computed(() => store.getters['m_cart/total'])
 	
 	// 商品详情对象
 	const goods_info = ref({})
 	
-	// 左侧按钮组的配置对象
+	// 3. 声明 options 数组
 	const options = reactive([
 	  {
 	    icon: 'shop',
@@ -59,11 +59,19 @@
 	  {
 	    icon: 'cart',
 	    text: '购物车',
-	    info: 2
+	    info: 0 // 初始默认 0
 	  }
 	])
+
+	// 4. 监听 total 变化，实时更新购物车图标右上角的徽标数字
+	watch(total, (newVal) => {
+	  const findResult = options.find((x) => x.text === '购物车')
+	  if (findResult) {
+	    findResult.info = newVal
+	  }
+	}, { immediate: true }) // immediate: true 保证初始化时立即赋予当前 total 真实值
 	
-	// 右侧按钮组的配置对象
+	// 右侧按钮组配置
 	const buttonGroup = reactive([
 	  {
 	    text: '加入购物车',
@@ -77,16 +85,11 @@
 	  }
 	])
 	
-	
-	
-	const getGoodsDetail=async(goods_id)=>{
+	const getGoodsDetail = async (goods_id) => {
 		const { data: res } = await uni.$http.get('/api/public/v1/goods/detail', { goods_id })
 		if (res.meta.status !== 200) return uni.$showMsg()
 		
-		// 使用字符串的 replace() 方法，将 webp 的后缀名替换为 jpg 的后缀名
 		res.message.goods_introduce = res.message.goods_introduce.replace(/<img /g, '<img style="display:block;" ').replace(/webp/g, 'jpg')
-		
-		// 为 data 中的数据赋值
 		goods_info.value = res.message
 	}
 	
@@ -97,25 +100,34 @@
 	  })
 	}
 	
-	
 	const onClick = (e) => {
-	  const text = e.content.text
-	  
-	  if (text === "购物车"){
+	  if (e.content.text === "购物车"){
 		  uni.switchTab({
 		  	url: '/pages/cart/cart'
 		  })
 	  }
-	  
+	}
+
+	const buttonClick = (e) => {
+	  if (e.content.text === '加入购物车') {
+	    const goods = {
+	      goods_id: goods_info.value.goods_id,
+	      goods_name: goods_info.value.goods_name,
+	      goods_price: goods_info.value.goods_price,
+	      goods_count: 1,
+	      goods_small_logo: goods_info.value.goods_small_logo,
+	      goods_state: true
+	    }
+
+	    store.commit('m_cart/addToCart', goods)
+	    uni.$showMsg('加入购物车成功！')
+	  }
 	}
 	
-	
-	onLoad((options) => {
-		const goods_id = options.goods_id
-		// 调用请求商品详情数据的方法
+	onLoad((option) => {
+		const goods_id = option.goods_id
 		getGoodsDetail(goods_id)
 	})
-	
 </script>
 
 <style lang="scss">

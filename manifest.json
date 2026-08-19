@@ -54,7 +54,11 @@
         "setting" : {
             "urlCheck" : false
         },
-        "usingComponents" : true
+        "usingComponents" : true,
+		// ✅ 加上这行来声明你需要使用“选择收货地址”接口
+		"requiredPrivateInfos": [
+			"chooseAddress"
+		]
     },
     "vueVersion" : "3"
 }
