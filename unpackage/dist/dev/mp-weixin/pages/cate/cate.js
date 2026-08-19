@@ -1,5 +1,6 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
+const mixins_tabbarBadge = require("../../mixins/tabbar-badge.js");
 if (!Array) {
   const _easycom_my_search2 = common_vendor.resolveComponent("my-search");
   _easycom_my_search2();
@@ -11,6 +12,7 @@ if (!Math) {
 const _sfc_main = {
   __name: "cate",
   setup(__props) {
+    mixins_tabbarBadge.useTabBarBadge();
     const wh = common_vendor.ref(0);
     const cateList = common_vendor.ref([]);
     const active = common_vendor.ref(0);

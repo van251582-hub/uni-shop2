@@ -40,12 +40,11 @@
 </template>
 
 <script setup>
-	import {
-		ref
-	} from 'vue'
-	import {
-		onLoad
-	} from '@dcloudio/uni-app'
+	import {ref} from 'vue'
+	import {onLoad} from '@dcloudio/uni-app'
+	import { useTabBarBadge } from '@/mixins/tabbar-badge.js'
+	
+	useTabBarBadge()
 
 	const wh = ref(0)
 	// 一级分类数组

@@ -13,6 +13,9 @@ if (!Math) {
 const _sfc_main = {
   __name: "goods_detail",
   setup(__props) {
+    const store = common_vendor.useStore();
+    common_vendor.computed(() => store.state.m_cart.cart);
+    const total = common_vendor.computed(() => store.getters["m_cart/total"]);
     const goods_info = common_vendor.ref({});
     const options = common_vendor.reactive([
       {
@@ -22,9 +25,16 @@ const _sfc_main = {
       {
         icon: "cart",
         text: "购物车",
-        info: 2
+        info: 0
+        // 初始默认 0
       }
     ]);
+    common_vendor.watch(total, (newVal) => {
+      const findResult = options.find((x) => x.text === "购物车");
+      if (findResult) {
+        findResult.info = newVal;
+      }
+    }, { immediate: true });
     const buttonGroup = common_vendor.reactive([
       {
         text: "加入购物车",
@@ -51,15 +61,28 @@ const _sfc_main = {
       });
     };
     const onClick = (e) => {
-      const text = e.content.text;
-      if (text === "购物车") {
+      if (e.content.text === "购物车") {
         common_vendor.index.switchTab({
           url: "/pages/cart/cart"
         });
       }
     };
-    common_vendor.onLoad((options2) => {
-      const goods_id = options2.goods_id;
+    const buttonClick = (e) => {
+      if (e.content.text === "加入购物车") {
+        const goods = {
+          goods_id: goods_info.value.goods_id,
+          goods_name: goods_info.value.goods_name,
+          goods_price: goods_info.value.goods_price,
+          goods_count: 1,
+          goods_small_logo: goods_info.value.goods_small_logo,
+          goods_state: true
+        };
+        store.commit("m_cart/addToCart", goods);
+        common_vendor.index.$showMsg("加入购物车成功！");
+      }
+    };
+    common_vendor.onLoad((option) => {
+      const goods_id = option.goods_id;
       getGoodsDetail(goods_id);
     });
     return (_ctx, _cache) => {
@@ -80,10 +103,11 @@ const _sfc_main = {
           size: "18",
           color: "gray"
         }),
-        f: goods_info.value.goods_introduce,
-        g: common_vendor.o(onClick, "f8"),
-        h: common_vendor.o(_ctx.buttonClick, "10"),
-        i: common_vendor.p({
+        f: common_vendor.t(total.value),
+        g: goods_info.value.goods_introduce,
+        h: common_vendor.o(onClick, "f2"),
+        i: common_vendor.o(buttonClick, "36"),
+        j: common_vendor.p({
           fill: true,
           options,
           buttonGroup

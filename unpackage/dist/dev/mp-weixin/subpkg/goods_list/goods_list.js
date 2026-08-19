@@ -63,7 +63,7 @@ const _sfc_main = {
       return {
         a: common_vendor.f(goodsList.value, (goods, i, i0) => {
           return {
-            a: "5e0ce810-0-" + i0,
+            a: "089f3d7b-0-" + i0,
             b: common_vendor.p({
               goods
             }),

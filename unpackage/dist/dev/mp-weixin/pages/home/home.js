@@ -1,5 +1,6 @@
 "use strict";
 const common_vendor = require("../../common/vendor.js");
+const mixins_tabbarBadge = require("../../mixins/tabbar-badge.js");
 if (!Array) {
   const _easycom_my_search2 = common_vendor.resolveComponent("my-search");
   _easycom_my_search2();
@@ -11,6 +12,7 @@ if (!Math) {
 const _sfc_main = {
   __name: "home",
   setup(__props) {
+    mixins_tabbarBadge.useTabBarBadge();
     const swiperList = common_vendor.ref([]);
     const navList = common_vendor.ref([]);
     const floorList = common_vendor.ref([]);

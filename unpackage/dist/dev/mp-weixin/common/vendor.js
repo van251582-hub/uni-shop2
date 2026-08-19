@@ -31,9 +31,9 @@ const isSet = (val) => toTypeString(val) === "[object Set]";
 const isFunction = (val) => typeof val === "function";
 const isString = (val) => typeof val === "string";
 const isSymbol = (val) => typeof val === "symbol";
-const isObject$1 = (val) => val !== null && typeof val === "object";
-const isPromise = (val) => {
-  return (isObject$1(val) || isFunction(val)) && isFunction(val.then) && isFunction(val.catch);
+const isObject$2 = (val) => val !== null && typeof val === "object";
+const isPromise$1 = (val) => {
+  return (isObject$2(val) || isFunction(val)) && isFunction(val.then) && isFunction(val.catch);
 };
 const objectToString = Object.prototype.toString;
 const toTypeString = (value) => objectToString.call(value);
@@ -101,7 +101,7 @@ function normalizeStyle(value) {
       }
     }
     return res;
-  } else if (isString(value) || isObject$1(value)) {
+  } else if (isString(value) || isObject$2(value)) {
     return value;
   }
 }
@@ -129,7 +129,7 @@ function normalizeClass(value) {
         res += normalized + " ";
       }
     }
-  } else if (isObject$1(value)) {
+  } else if (isObject$2(value)) {
     for (const name in value) {
       if (value[name]) {
         res += name + " ";
@@ -139,7 +139,7 @@ function normalizeClass(value) {
   return res.trim();
 }
 const toDisplayString = (val) => {
-  return isString(val) ? val : val == null ? "" : isArray(val) || isObject$1(val) && (val.toString === objectToString || !isFunction(val.toString)) ? JSON.stringify(val, replacer, 2) : String(val);
+  return isString(val) ? val : val == null ? "" : isArray(val) || isObject$2(val) && (val.toString === objectToString || !isFunction(val.toString)) ? JSON.stringify(val, replacer, 2) : String(val);
 };
 const replacer = (_key, val) => {
   if (val && val.__v_isRef) {
@@ -160,7 +160,7 @@ const replacer = (_key, val) => {
     };
   } else if (isSymbol(val)) {
     return stringifySymbol(val);
-  } else if (isObject$1(val) && !isArray(val) && !isPlainObject(val)) {
+  } else if (isObject$2(val) && !isArray(val) && !isPlainObject(val)) {
     return String(val);
   }
   return val;
@@ -169,7 +169,7 @@ const stringifySymbol = (v, i = "") => {
   var _a;
   return isSymbol(v) ? `Symbol(${(_a = v.description) != null ? _a : i})` : v;
 };
-const isObject = (val) => val !== null && typeof val === "object";
+const isObject$1 = (val) => val !== null && typeof val === "object";
 const defaultDelimiters = ["{", "}"];
 class BaseFormatter {
   constructor() {
@@ -219,7 +219,7 @@ function parse(format, [startDelimiter, endDelimiter]) {
 function compile$1(tokens, values) {
   const compiled = [];
   let index2 = 0;
-  const mode = Array.isArray(values) ? "list" : isObject(values) ? "named" : "unknown";
+  const mode = Array.isArray(values) ? "list" : isObject$1(values) ? "named" : "unknown";
   if (mode === "unknown") {
     return compiled;
   }
@@ -779,6 +779,9 @@ class EffectScope {
     }
   }
 }
+function effectScope(detached) {
+  return new EffectScope(detached);
+}
 function recordEffectScope(effect2, scope = activeEffectScope) {
   if (scope && scope.active) {
     scope.effects.push(effect2);
@@ -1117,7 +1120,7 @@ class BaseReactiveHandler {
     if (isRef(res)) {
       return targetIsArray && isIntegerKey(key) ? res : res.value;
     }
-    if (isObject$1(res)) {
+    if (isObject$2(res)) {
       return isReadonly2 ? readonly(res) : reactive(res);
     }
     return res;
@@ -1262,7 +1265,7 @@ function add$1(value) {
 function set$1(key, value) {
   value = toRaw(value);
   const target = toRaw(this);
-  const { has: has2, get: get2 } = getProto(target);
+  const { has: has2, get: get22 } = getProto(target);
   let hadKey = has2.call(target, key);
   if (!hadKey) {
     key = toRaw(key);
@@ -1270,7 +1273,7 @@ function set$1(key, value) {
   } else {
     checkIdentityKeys(target, has2, key);
   }
-  const oldValue = get2.call(target, key);
+  const oldValue = get22.call(target, key);
   target.set(key, value);
   if (!hadKey) {
     trigger(target, "add", key, value);
@@ -1281,7 +1284,7 @@ function set$1(key, value) {
 }
 function deleteEntry(key) {
   const target = toRaw(this);
-  const { has: has2, get: get2 } = getProto(target);
+  const { has: has2, get: get22 } = getProto(target);
   let hadKey = has2.call(target, key);
   if (!hadKey) {
     key = toRaw(key);
@@ -1289,7 +1292,7 @@ function deleteEntry(key) {
   } else {
     checkIdentityKeys(target, has2, key);
   }
-  const oldValue = get2 ? get2.call(target, key) : void 0;
+  const oldValue = get22 ? get22.call(target, key) : void 0;
   const result = target.delete(key);
   if (hadKey) {
     trigger(target, "delete", key, void 0, oldValue);
@@ -1549,7 +1552,7 @@ function shallowReadonly(target) {
   );
 }
 function createReactiveObject(target, isReadonly2, baseHandlers, collectionHandlers, proxyMap) {
-  if (!isObject$1(target)) {
+  if (!isObject$2(target)) {
     {
       warn$2(`value cannot be made reactive: ${String(target)}`);
     }
@@ -1598,8 +1601,8 @@ function markRaw(value) {
   }
   return value;
 }
-const toReactive = (value) => isObject$1(value) ? reactive(value) : value;
-const toReadonly = (value) => isObject$1(value) ? readonly(value) : value;
+const toReactive = (value) => isObject$2(value) ? reactive(value) : value;
+const toReadonly = (value) => isObject$2(value) ? readonly(value) : value;
 const COMPUTED_SIDE_EFFECT_WARN = `Computed is still dirty after getter evaluation, likely because a computed is mutating its own dependency in its getter. State mutations in computed getters should be avoided.  Check the docs for more details: https://vuejs.org/guide/essentials/computed.html#getters-should-be-side-effect-free`;
 class ComputedRefImpl {
   constructor(getter, _setter, isReadonly2, isSSR) {
@@ -1901,7 +1904,7 @@ function callWithErrorHandling(fn, instance2, type, args) {
 function callWithAsyncErrorHandling(fn, instance2, type, args) {
   if (isFunction(fn)) {
     const res = callWithErrorHandling(fn, instance2, type, args);
-    if (res && isPromise(res)) {
+    if (res && isPromise$1(res)) {
       res.catch((err) => {
         handleError$1(err, instance2, type);
       });
@@ -2350,7 +2353,7 @@ function normalizeEmitsOptions(comp, appContext, asMixin = false) {
     }
   }
   if (!raw && !hasExtends) {
-    if (isObject$1(comp)) {
+    if (isObject$2(comp)) {
       cache2.set(comp, null);
     }
     return null;
@@ -2360,7 +2363,7 @@ function normalizeEmitsOptions(comp, appContext, asMixin = false) {
   } else {
     extend(normalized, raw);
   }
-  if (isObject$1(comp)) {
+  if (isObject$2(comp)) {
     cache2.set(comp, normalized);
   }
   return normalized;
@@ -2621,7 +2624,7 @@ function createPathGetter(ctx, path) {
   };
 }
 function traverse(value, depth, currentDepth = 0, seen) {
-  if (!isObject$1(value) || value["__v_skip"]) {
+  if (!isObject$2(value) || value["__v_skip"]) {
     return value;
   }
   if (depth && depth > 0) {
@@ -2684,7 +2687,7 @@ function createAppAPI(render, hydrate) {
     if (!isFunction(rootComponent)) {
       rootComponent = extend({}, rootComponent);
     }
-    if (rootProps != null && !isObject$1(rootProps)) {
+    if (rootProps != null && !isObject$2(rootProps)) {
       warn$1(`root props passed to app.mount() must be an object.`);
       rootProps = null;
     }
@@ -3252,12 +3255,12 @@ function applyOptions$1(instance2) {
       );
     }
     const data = dataOptions.call(publicThis, publicThis);
-    if (isPromise(data)) {
+    if (isPromise$1(data)) {
       warn$1(
         `data() returned a Promise - note data() cannot be async; If you intend to perform data fetching before component renders, use async setup() + <Suspense>.`
       );
     }
-    if (!isObject$1(data)) {
+    if (!isObject$2(data)) {
       warn$1(`data() should return an object.`);
     } else {
       instance2.data = reactive(data);
@@ -3280,8 +3283,8 @@ function applyOptions$1(instance2) {
   if (computedOptions) {
     for (const key in computedOptions) {
       const opt = computedOptions[key];
-      const get2 = isFunction(opt) ? opt.bind(publicThis, publicThis) : isFunction(opt.get) ? opt.get.bind(publicThis, publicThis) : NOOP;
-      if (get2 === NOOP) {
+      const get22 = isFunction(opt) ? opt.bind(publicThis, publicThis) : isFunction(opt.get) ? opt.get.bind(publicThis, publicThis) : NOOP;
+      if (get22 === NOOP) {
         warn$1(`Computed property "${key}" has no getter.`);
       }
       const set2 = !isFunction(opt) && isFunction(opt.set) ? opt.set.bind(publicThis) : () => {
@@ -3290,7 +3293,7 @@ function applyOptions$1(instance2) {
         );
       };
       const c2 = computed({
-        get: get2,
+        get: get22,
         set: set2
       });
       Object.defineProperty(ctx, key, {
@@ -3325,11 +3328,11 @@ function applyOptions$1(instance2) {
       callHook$1(created, instance2, "c");
     }
   }
-  function registerLifecycleHook(register, hook) {
+  function registerLifecycleHook(register2, hook) {
     if (isArray(hook)) {
-      hook.forEach((_hook) => register(_hook.bind(publicThis)));
+      hook.forEach((_hook) => register2(_hook.bind(publicThis)));
     } else if (hook) {
-      register(hook.bind(publicThis));
+      register2(hook.bind(publicThis));
     }
   }
   registerLifecycleHook(onBeforeMount, beforeMount);
@@ -3378,7 +3381,7 @@ function resolveInjections(injectOptions, ctx, checkDuplicateProperties = NOOP) 
   for (const key in injectOptions) {
     const opt = injectOptions[key];
     let injected;
-    if (isObject$1(opt)) {
+    if (isObject$2(opt)) {
       if ("default" in opt) {
         injected = inject(
           opt.from || key,
@@ -3424,7 +3427,7 @@ function createWatcher(raw, ctx, publicThis, key) {
     }
   } else if (isFunction(raw)) {
     watch(getter, raw.bind(publicThis));
-  } else if (isObject$1(raw)) {
+  } else if (isObject$2(raw)) {
     if (isArray(raw)) {
       raw.forEach((r2) => createWatcher(r2, ctx, publicThis, key));
     } else {
@@ -3464,7 +3467,7 @@ function resolveMergedOptions(instance2) {
     }
     mergeOptions(resolved, base, optionMergeStrategies);
   }
-  if (isObject$1(base)) {
+  if (isObject$2(base)) {
     cache2.set(base, resolved);
   }
   return resolved;
@@ -3823,7 +3826,7 @@ function normalizePropsOptions(comp, appContext, asMixin = false) {
     }
   }
   if (!raw && !hasExtends) {
-    if (isObject$1(comp)) {
+    if (isObject$2(comp)) {
       cache2.set(comp, EMPTY_ARR);
     }
     return EMPTY_ARR;
@@ -3839,7 +3842,7 @@ function normalizePropsOptions(comp, appContext, asMixin = false) {
       }
     }
   } else if (raw) {
-    if (!isObject$1(raw)) {
+    if (!isObject$2(raw)) {
       warn$1(`invalid props options`, raw);
     }
     for (const key in raw) {
@@ -3866,7 +3869,7 @@ function normalizePropsOptions(comp, appContext, asMixin = false) {
     }
   }
   const res = [normalized, needCastKeys];
-  if (isObject$1(comp)) {
+  if (isObject$2(comp)) {
     cache2.set(comp, res);
   }
   return res;
@@ -3958,7 +3961,7 @@ function assertType$1(value, type) {
       valid = value instanceof type;
     }
   } else if (expectedType === "Object") {
-    valid = isObject$1(value);
+    valid = isObject$2(value);
   } else if (expectedType === "Array") {
     valid = isArray(value);
   } else if (expectedType === "null") {
@@ -4249,7 +4252,7 @@ function setupStatefulComponent(instance2, isSSR) {
     );
     resetTracking();
     reset();
-    if (isPromise(setupResult)) {
+    if (isPromise$1(setupResult)) {
       setupResult.then(unsetCurrentInstance, unsetCurrentInstance);
       {
         warn$1(
@@ -4268,7 +4271,7 @@ function handleSetupResult(instance2, setupResult, isSSR) {
     {
       instance2.render = setupResult;
     }
-  } else if (isObject$1(setupResult)) {
+  } else if (isObject$2(setupResult)) {
     if (isVNode(setupResult)) {
       warn$1(
         `setup() should not return VNodes directly - return a render function instead.`
@@ -4759,7 +4762,7 @@ function setRef$1(instance2, isUnmount = false) {
   }
 }
 function toSkip(value) {
-  if (isObject$1(value)) {
+  if (isObject$2(value)) {
     markRaw(value);
   }
   return value;
@@ -5002,8 +5005,8 @@ function componentUpdateScopedSlotsFn() {
     mpInstance.setData(diffData);
   }
 }
-function toggleRecurse({ effect: effect2, update }, allowed) {
-  effect2.allowRecurse = update.allowRecurse = allowed;
+function toggleRecurse({ effect: effect2, update: update3 }, allowed) {
+  effect2.allowRecurse = update3.allowRecurse = allowed;
 }
 function setupRenderEffect(instance2) {
   const updateScopedSlots = componentUpdateScopedSlotsFn.bind(
@@ -5057,28 +5060,28 @@ function setupRenderEffect(instance2) {
   const effect2 = instance2.effect = new ReactiveEffect(
     componentUpdateFn,
     NOOP,
-    () => queueJob(update),
+    () => queueJob(update3),
     instance2.scope
     // track it in component's effect scope
   );
-  const update = instance2.update = () => {
+  const update3 = instance2.update = () => {
     if (effect2.dirty) {
       effect2.run();
     }
   };
-  update.id = instance2.uid;
+  update3.id = instance2.uid;
   toggleRecurse(instance2, true);
   {
     effect2.onTrack = instance2.rtc ? (e2) => invokeArrayFns$1(instance2.rtc, e2) : void 0;
     effect2.onTrigger = instance2.rtg ? (e2) => invokeArrayFns$1(instance2.rtg, e2) : void 0;
-    update.ownerInstance = instance2;
+    update3.ownerInstance = instance2;
   }
   {
-    update();
+    update3();
   }
 }
 function unmountComponent(instance2) {
-  const { bum, scope, update, um } = instance2;
+  const { bum, scope, update: update3, um } = instance2;
   if (bum) {
     invokeArrayFns$1(bum);
   }
@@ -5094,8 +5097,8 @@ function unmountComponent(instance2) {
     }
   }
   scope.stop();
-  if (update) {
-    update.active = false;
+  if (update3) {
+    update3.active = false;
   }
   if (um) {
     queuePostRenderEffect(um);
@@ -5338,9 +5341,11 @@ var plugin = {
     initApp(app);
     app.config.globalProperties.pruneComponentPropsCache = pruneComponentPropsCache;
     const oldMount = app.mount;
-    app.mount = function mount(rootContainer) {
-      const instance2 = oldMount.call(app, rootContainer);
-      const createApp2 = getCreateApp();
+    app.mount = function mount(rootContainer, subpackageRoot, options) {
+      const hasSubpackageRoot = typeof subpackageRoot === "string";
+      const root = hasSubpackageRoot ? subpackageRoot : void 0;
+      const instance2 = hasSubpackageRoot ? oldMount.call(app, rootContainer) : oldMount.apply(app, arguments);
+      const createApp2 = getCreateApp(root, options);
       if (createApp2) {
         createApp2(instance2);
       } else {
@@ -5352,13 +5357,24 @@ var plugin = {
     };
   }
 };
-function getCreateApp() {
-  const method = "createApp";
+function getCreateApp(subpackageRoot, options) {
+  const root = normalizeSubpackageRoot$1(subpackageRoot);
+  const method = root && (options === null || options === void 0 ? void 0 : options.independent) ? "createIndependentSubpackageApp" : root || "" ? "createSubpackageApp" : "createApp";
+  const createApp2 = method === "createIndependentSubpackageApp" && (options === null || options === void 0 ? void 0 : options.createApp) ? options.createApp : getGlobalCreateApp(method);
+  if (createApp2 && root && (method === "createSubpackageApp" || method === "createIndependentSubpackageApp")) {
+    return (instance2) => createApp2(instance2, root);
+  }
+  return createApp2;
+}
+function getGlobalCreateApp(method) {
   if (typeof global !== "undefined" && typeof global[method] !== "undefined") {
     return global[method];
   } else if (typeof my !== "undefined") {
     return my[method];
   }
+}
+function normalizeSubpackageRoot$1(root) {
+  return typeof root === "string" ? root.replace(/^\/+|\/+$/g, "") : void 0;
 }
 function stringifyStyle(value) {
   if (isString(value)) {
@@ -5414,7 +5430,7 @@ function createInvoker(initialValue, instance2) {
       setTimeout(invoke);
     } else {
       const res = invoke();
-      if (e2.type === "input" && (isArray(res) || isPromise(res))) {
+      if (e2.type === "input" && (isArray(res) || isPromise$1(res))) {
         return;
       }
       return res;
@@ -5440,6 +5456,8 @@ const bubbles = [
 ];
 function patchMPEvent(event, instance2) {
   if (event.type && event.target) {
+    event.target;
+    event.currentTarget;
     event.preventDefault = NOOP;
     event.stopPropagation = NOOP;
     event.stopImmediatePropagation = NOOP;
@@ -5486,7 +5504,7 @@ function vFor(source, renderItem) {
     for (let i = 0; i < source; i++) {
       ret[i] = renderItem(i + 1, i, i);
     }
-  } else if (isObject$1(source)) {
+  } else if (isObject$2(source)) {
     if (source[Symbol.iterator]) {
       ret = Array.from(source, (item, i) => renderItem(item, i, i));
     } else {
@@ -5595,7 +5613,7 @@ function assertType(value, type) {
       valid = value instanceof type;
     }
   } else if (expectedType === "Object") {
-    valid = isObject$1(value);
+    valid = isObject$2(value);
   } else if (expectedType === "Array") {
     valid = isArray(value);
   } else {
@@ -5735,7 +5753,7 @@ function queue(hooks, data, params) {
       promise = Promise.resolve(wrapperHook(hook, params));
     } else {
       const res = hook(data, params);
-      if (isPromise(res)) {
+      if (isPromise$1(res)) {
         promise = Promise.resolve(res);
       }
       if (res === false) {
@@ -6449,9 +6467,9 @@ function populateParameters(fromRes, toRes) {
     appVersion: "1.0.0",
     appVersionCode: "100",
     appLanguage: getAppLanguage(hostLanguage),
-    uniCompileVersion: "5.15",
-    uniCompilerVersion: "5.15",
-    uniRuntimeVersion: "5.15",
+    uniCompileVersion: "5.23",
+    uniCompilerVersion: "5.23",
+    uniRuntimeVersion: "5.23",
     uniPlatform: "mp-weixin",
     deviceBrand,
     deviceModel: model,
@@ -6611,9 +6629,9 @@ const getAppBaseInfo = {
       hostTheme: theme,
       isUniAppX: false,
       uniPlatform: "mp-weixin",
-      uniCompileVersion: "5.15",
-      uniCompilerVersion: "5.15",
-      uniRuntimeVersion: "5.15"
+      uniCompileVersion: "5.23",
+      uniCompilerVersion: "5.23",
+      uniRuntimeVersion: "5.23"
     };
     try {
       if (typeof wx.getAccountInfoSync === "function") {
@@ -6712,6 +6730,9 @@ const baseApis = {
   invokePushCallback,
   __f__
 };
+function normalizeApi(name, api) {
+  return api;
+}
 function initUni(api, protocols2, platform = wx) {
   const wrapper = initWrapper(protocols2);
   const UniProxyHandlers = {
@@ -6720,12 +6741,12 @@ function initUni(api, protocols2, platform = wx) {
         return target[key];
       }
       if (hasOwn$1(api, key)) {
-        return promisify(key, api[key]);
+        return normalizeApi(key, promisify(key, api[key]));
       }
       if (hasOwn$1(baseApis, key)) {
-        return promisify(key, baseApis[key]);
+        return normalizeApi(key, promisify(key, baseApis[key]));
       }
-      return promisify(key, wrapper(key, platform[key]));
+      return normalizeApi(key, promisify(key, wrapper(key, platform[key])));
     }
   };
   return new Proxy({}, UniProxyHandlers);
@@ -7403,10 +7424,34 @@ function isConsoleWritable() {
   console.log = value;
   return isWritable;
 }
+const UNI_CONSOLE_RUNTIME_PROMISE = "__uni_console_runtime_promise__";
 function initRuntimeSocketService() {
   const hosts = "192.168.0.115,127.0.0.1";
   const port = "8090";
-  const id = "mp-weixin_ocbr3b";
+  const id = "mp-weixin_Mpj209";
+  const runtimeGlobal = getRuntimeGlobal();
+  const existingPromise = runtimeGlobal === null || runtimeGlobal === void 0 ? void 0 : runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE];
+  if (existingPromise) {
+    return existingPromise;
+  }
+  let runtimePromise = initRuntimeSocketServiceOnce(hosts, port, id);
+  if (runtimeGlobal) {
+    runtimePromise = runtimePromise.then((success) => {
+      if (!success && runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE] === runtimePromise) {
+        delete runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE];
+      }
+      return success;
+    }, (error) => {
+      if (runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE] === runtimePromise) {
+        delete runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE];
+      }
+      throw error;
+    });
+    runtimeGlobal[UNI_CONSOLE_RUNTIME_PROMISE] = runtimePromise;
+  }
+  return runtimePromise;
+}
+function initRuntimeSocketServiceOnce(hosts, port, id) {
   const lazy = typeof swan !== "undefined";
   let restoreError = lazy ? () => {
   } : initOnError();
@@ -7456,27 +7501,42 @@ const ERROR_CHAR = "‌";
 function wrapError(error) {
   return `${ERROR_CHAR}${error}${ERROR_CHAR}`;
 }
-function initMiniProgramGlobalFlag() {
+function getRuntimeGlobal() {
+  const miniProgramGlobal = getMiniProgramGlobal();
+  if (miniProgramGlobal) {
+    return miniProgramGlobal;
+  }
+  if (typeof globalThis !== "undefined") {
+    return globalThis;
+  }
+}
+function getMiniProgramGlobal() {
   if (typeof wx$1 !== "undefined") {
-    wx$1.__uni_console__ = true;
+    return wx$1;
   } else if (typeof my !== "undefined") {
-    my.__uni_console__ = true;
+    return my;
   } else if (typeof tt !== "undefined") {
-    tt.__uni_console__ = true;
+    return tt;
   } else if (typeof swan !== "undefined") {
-    swan.__uni_console__ = true;
+    return swan;
   } else if (typeof qq !== "undefined") {
-    qq.__uni_console__ = true;
+    return qq;
   } else if (typeof ks !== "undefined") {
-    ks.__uni_console__ = true;
+    return ks;
   } else if (typeof jd !== "undefined") {
-    jd.__uni_console__ = true;
+    return jd;
   } else if (typeof xhs !== "undefined") {
-    xhs.__uni_console__ = true;
+    return xhs;
   } else if (typeof has !== "undefined") {
-    has.__uni_console__ = true;
+    return has;
   } else if (typeof qa !== "undefined") {
-    qa.__uni_console__ = true;
+    return qa;
+  }
+}
+function initMiniProgramGlobalFlag() {
+  const miniProgramGlobal = getMiniProgramGlobal();
+  if (miniProgramGlobal) {
+    miniProgramGlobal.__uni_console__ = true;
   }
 }
 initRuntimeSocketService();
@@ -7757,6 +7817,45 @@ const findMixinRuntimeHooks = /* @__PURE__ */ once(() => {
 function initMixinRuntimeHooks(mpOptions) {
   initHooks(mpOptions, findMixinRuntimeHooks());
 }
+let runtimeSubpackageRoot;
+const runtimeSubpackages = /* @__PURE__ */ Object.create(null);
+function resolveSubpackageRoot(root) {
+  return normalizeSubpackageRoot(root) || normalizeSubpackageRoot("");
+}
+function setRuntimeSubpackageRoot(root) {
+  runtimeSubpackageRoot = normalizeSubpackageRoot(root);
+}
+function getRuntimeSubpackageRoot() {
+  return runtimeSubpackageRoot;
+}
+function setSubpackageAppVm(root, vm, independent) {
+  const subpackageRoot = normalizeSubpackageRoot(root);
+  if (!subpackageRoot) {
+    return;
+  }
+  setRuntimeSubpackageRoot(subpackageRoot);
+  if (independent) {
+    runtimeSubpackages[subpackageRoot] = {
+      $vm: vm
+    };
+  } else {
+    const globalObject = wx;
+    (globalObject.$subpackages || (globalObject.$subpackages = {}))[subpackageRoot] = {
+      $vm: vm
+    };
+  }
+}
+function getSubpackageAppVm() {
+  var _a, _b, _c;
+  const subpackageRoot = getRuntimeSubpackageRoot();
+  if (!subpackageRoot) {
+    return;
+  }
+  return ((_a = runtimeSubpackages[subpackageRoot]) === null || _a === void 0 ? void 0 : _a.$vm) || ((_c = (_b = wx.$subpackages) === null || _b === void 0 ? void 0 : _b[subpackageRoot]) === null || _c === void 0 ? void 0 : _c.$vm);
+}
+function normalizeSubpackageRoot(root) {
+  return typeof root === "string" ? root.replace(/^\/+|\/+$/g, "") : void 0;
+}
 const HOOKS = [
   ON_SHOW,
   ON_HIDE,
@@ -7809,7 +7908,7 @@ function initCreateApp(parseAppOptions) {
   };
 }
 function initCreateSubpackageApp(parseAppOptions) {
-  return function createApp2(vm) {
+  return function createApp2(vm, root) {
     const appOptions = parseApp(vm);
     const app = isFunction(getApp) && getApp({
       allowDefault: true
@@ -7831,6 +7930,12 @@ function initCreateSubpackageApp(parseAppOptions) {
       }
     });
     initAppLifecycle(appOptions, vm);
+    setSubpackageAppVm(resolveSubpackageRoot(root), vm);
+  };
+}
+function initCreateIndependentSubpackageApp() {
+  return function createApp2(vm, root) {
+    setSubpackageAppVm(resolveSubpackageRoot(root), vm, true);
   };
 }
 function initAppLifecycle(appOptions, vm) {
@@ -8121,7 +8226,7 @@ function parseComponent(vueOptions, { parse: parse2, mocks: mocks2, isPage: isPa
   };
   if (isArray(vueOptions.mixins)) {
     vueOptions.mixins.forEach((item) => {
-      if (isObject$1(item.options)) {
+      if (isObject$2(item.options)) {
         extend(options, item.options);
       }
     });
@@ -8169,21 +8274,44 @@ function initCreateComponent(parseOptions2) {
 }
 let $createComponentFn;
 let $destroyComponentFn;
+let $createComponentAppVm;
+let $destroyComponentAppVm;
+const componentAppVmMap = /* @__PURE__ */ new WeakMap();
 function getAppVm() {
+  const subpackageAppVm = getSubpackageAppVm();
+  if (subpackageAppVm) {
+    return subpackageAppVm;
+  }
   return getApp().$vm;
 }
 function $createComponent(initialVNode, options) {
-  if (!$createComponentFn) {
-    $createComponentFn = getAppVm().$createComponent;
+  const appVm = getAppVm();
+  if (!$createComponentFn || $createComponentAppVm !== appVm) {
+    $createComponentAppVm = appVm;
+    $createComponentFn = appVm.$createComponent;
   }
   const proxy = $createComponentFn(initialVNode, options);
-  return getExposeProxy(proxy.$) || proxy;
+  const exposeProxy = getComponentExposeProxy(proxy);
+  componentAppVmMap.set(proxy, appVm);
+  if (exposeProxy && typeof exposeProxy === "object") {
+    componentAppVmMap.set(exposeProxy, appVm);
+  }
+  return exposeProxy || proxy;
 }
 function $destroyComponent(instance2) {
-  if (!$destroyComponentFn) {
-    $destroyComponentFn = getAppVm().$destroyComponent;
+  const appVm = componentAppVmMap.get(instance2) || getAppVm();
+  if (!$destroyComponentFn || $destroyComponentAppVm !== appVm) {
+    $destroyComponentAppVm = appVm;
+    $destroyComponentFn = appVm.$destroyComponent;
   }
-  return $destroyComponentFn(instance2);
+  try {
+    return $destroyComponentFn(instance2);
+  } finally {
+    componentAppVmMap.delete(instance2);
+  }
+}
+function getComponentExposeProxy(proxy) {
+  return typeof getExposeProxy === "function" ? getExposeProxy(proxy.$) : void 0;
 }
 function parsePage(vueOptions, parseOptions2) {
   const { parse: parse2, mocks: mocks2, isPage: isPage2, initRelation: initRelation2, handleLink: handleLink2, initLifetimes: initLifetimes2 } = parseOptions2;
@@ -8346,13 +8474,695 @@ const createPage = initCreatePage(parseOptions);
 const createComponent = initCreateComponent(parseOptions);
 const createPluginApp = initCreatePluginApp();
 const createSubpackageApp = initCreateSubpackageApp();
+const createIndependentSubpackageApp = initCreateIndependentSubpackageApp();
+const isIndependentRuntime = typeof __UNI_MP_INDEPENDENT_RUNTIME__ !== "undefined" && __UNI_MP_INDEPENDENT_RUNTIME__ === true;
 {
-  wx.createApp = global.createApp = createApp;
-  wx.createPage = createPage;
-  wx.createComponent = createComponent;
-  wx.createPluginApp = global.createPluginApp = createPluginApp;
-  wx.createSubpackageApp = global.createSubpackageApp = createSubpackageApp;
+  if (!isIndependentRuntime) {
+    wx.createApp = global.createApp = createApp;
+    wx.createPage = createPage;
+    wx.createComponent = createComponent;
+    wx.createPluginApp = global.createPluginApp = createPluginApp;
+    wx.createSubpackageApp = global.createSubpackageApp = createSubpackageApp;
+    wx.createIndependentSubpackageApp = global.createIndependentSubpackageApp = createIndependentSubpackageApp;
+  }
 }
+/*!
+ * vuex v4.1.0
+ * (c) 2022 Evan You
+ * @license MIT
+ */
+var storeKey = "store";
+function useStore(key) {
+  if (key === void 0)
+    key = null;
+  return inject(key !== null ? key : storeKey);
+}
+function forEachValue(obj, fn) {
+  Object.keys(obj).forEach(function(key) {
+    return fn(obj[key], key);
+  });
+}
+function isObject(obj) {
+  return obj !== null && typeof obj === "object";
+}
+function isPromise(val) {
+  return val && typeof val.then === "function";
+}
+function assert(condition, msg) {
+  if (!condition) {
+    throw new Error("[vuex] " + msg);
+  }
+}
+function partial(fn, arg) {
+  return function() {
+    return fn(arg);
+  };
+}
+function genericSubscribe(fn, subs, options) {
+  if (subs.indexOf(fn) < 0) {
+    options && options.prepend ? subs.unshift(fn) : subs.push(fn);
+  }
+  return function() {
+    var i = subs.indexOf(fn);
+    if (i > -1) {
+      subs.splice(i, 1);
+    }
+  };
+}
+function resetStore(store, hot) {
+  store._actions = /* @__PURE__ */ Object.create(null);
+  store._mutations = /* @__PURE__ */ Object.create(null);
+  store._wrappedGetters = /* @__PURE__ */ Object.create(null);
+  store._modulesNamespaceMap = /* @__PURE__ */ Object.create(null);
+  var state2 = store.state;
+  installModule(store, state2, [], store._modules.root, true);
+  resetStoreState(store, state2, hot);
+}
+function resetStoreState(store, state2, hot) {
+  var oldState = store._state;
+  var oldScope = store._scope;
+  store.getters = {};
+  store._makeLocalGettersCache = /* @__PURE__ */ Object.create(null);
+  var wrappedGetters = store._wrappedGetters;
+  var computedObj = {};
+  var computedCache = {};
+  var scope = effectScope(true);
+  scope.run(function() {
+    forEachValue(wrappedGetters, function(fn, key) {
+      computedObj[key] = partial(fn, store);
+      computedCache[key] = computed(function() {
+        return computedObj[key]();
+      });
+      Object.defineProperty(store.getters, key, {
+        get: function() {
+          return computedCache[key].value;
+        },
+        enumerable: true
+        // for local getters
+      });
+    });
+  });
+  store._state = reactive({
+    data: state2
+  });
+  store._scope = scope;
+  if (store.strict) {
+    enableStrictMode(store);
+  }
+  if (oldState) {
+    if (hot) {
+      store._withCommit(function() {
+        oldState.data = null;
+      });
+    }
+  }
+  if (oldScope) {
+    oldScope.stop();
+  }
+}
+function installModule(store, rootState, path, module2, hot) {
+  var isRoot = !path.length;
+  var namespace = store._modules.getNamespace(path);
+  if (module2.namespaced) {
+    if (store._modulesNamespaceMap[namespace] && true) {
+      console.error("[vuex] duplicate namespace " + namespace + " for the namespaced module " + path.join("/"));
+    }
+    store._modulesNamespaceMap[namespace] = module2;
+  }
+  if (!isRoot && !hot) {
+    var parentState = getNestedState(rootState, path.slice(0, -1));
+    var moduleName = path[path.length - 1];
+    store._withCommit(function() {
+      {
+        if (moduleName in parentState) {
+          console.warn(
+            '[vuex] state field "' + moduleName + '" was overridden by a module with the same name at "' + path.join(".") + '"'
+          );
+        }
+      }
+      parentState[moduleName] = module2.state;
+    });
+  }
+  var local = module2.context = makeLocalContext(store, namespace, path);
+  module2.forEachMutation(function(mutation, key) {
+    var namespacedType = namespace + key;
+    registerMutation(store, namespacedType, mutation, local);
+  });
+  module2.forEachAction(function(action, key) {
+    var type = action.root ? key : namespace + key;
+    var handler = action.handler || action;
+    registerAction(store, type, handler, local);
+  });
+  module2.forEachGetter(function(getter, key) {
+    var namespacedType = namespace + key;
+    registerGetter(store, namespacedType, getter, local);
+  });
+  module2.forEachChild(function(child, key) {
+    installModule(store, rootState, path.concat(key), child, hot);
+  });
+}
+function makeLocalContext(store, namespace, path) {
+  var noNamespace = namespace === "";
+  var local = {
+    dispatch: noNamespace ? store.dispatch : function(_type, _payload, _options) {
+      var args = unifyObjectStyle(_type, _payload, _options);
+      var payload = args.payload;
+      var options = args.options;
+      var type = args.type;
+      if (!options || !options.root) {
+        type = namespace + type;
+        if (!store._actions[type]) {
+          console.error("[vuex] unknown local action type: " + args.type + ", global type: " + type);
+          return;
+        }
+      }
+      return store.dispatch(type, payload);
+    },
+    commit: noNamespace ? store.commit : function(_type, _payload, _options) {
+      var args = unifyObjectStyle(_type, _payload, _options);
+      var payload = args.payload;
+      var options = args.options;
+      var type = args.type;
+      if (!options || !options.root) {
+        type = namespace + type;
+        if (!store._mutations[type]) {
+          console.error("[vuex] unknown local mutation type: " + args.type + ", global type: " + type);
+          return;
+        }
+      }
+      store.commit(type, payload, options);
+    }
+  };
+  Object.defineProperties(local, {
+    getters: {
+      get: noNamespace ? function() {
+        return store.getters;
+      } : function() {
+        return makeLocalGetters(store, namespace);
+      }
+    },
+    state: {
+      get: function() {
+        return getNestedState(store.state, path);
+      }
+    }
+  });
+  return local;
+}
+function makeLocalGetters(store, namespace) {
+  if (!store._makeLocalGettersCache[namespace]) {
+    var gettersProxy = {};
+    var splitPos = namespace.length;
+    Object.keys(store.getters).forEach(function(type) {
+      if (type.slice(0, splitPos) !== namespace) {
+        return;
+      }
+      var localType = type.slice(splitPos);
+      Object.defineProperty(gettersProxy, localType, {
+        get: function() {
+          return store.getters[type];
+        },
+        enumerable: true
+      });
+    });
+    store._makeLocalGettersCache[namespace] = gettersProxy;
+  }
+  return store._makeLocalGettersCache[namespace];
+}
+function registerMutation(store, type, handler, local) {
+  var entry = store._mutations[type] || (store._mutations[type] = []);
+  entry.push(function wrappedMutationHandler(payload) {
+    handler.call(store, local.state, payload);
+  });
+}
+function registerAction(store, type, handler, local) {
+  var entry = store._actions[type] || (store._actions[type] = []);
+  entry.push(function wrappedActionHandler(payload) {
+    var res = handler.call(store, {
+      dispatch: local.dispatch,
+      commit: local.commit,
+      getters: local.getters,
+      state: local.state,
+      rootGetters: store.getters,
+      rootState: store.state
+    }, payload);
+    if (!isPromise(res)) {
+      res = Promise.resolve(res);
+    }
+    if (store._devtoolHook) {
+      return res.catch(function(err) {
+        store._devtoolHook.emit("vuex:error", err);
+        throw err;
+      });
+    } else {
+      return res;
+    }
+  });
+}
+function registerGetter(store, type, rawGetter, local) {
+  if (store._wrappedGetters[type]) {
+    {
+      console.error("[vuex] duplicate getter key: " + type);
+    }
+    return;
+  }
+  store._wrappedGetters[type] = function wrappedGetter(store2) {
+    return rawGetter(
+      local.state,
+      // local state
+      local.getters,
+      // local getters
+      store2.state,
+      // root state
+      store2.getters
+      // root getters
+    );
+  };
+}
+function enableStrictMode(store) {
+  watch(function() {
+    return store._state.data;
+  }, function() {
+    {
+      assert(store._committing, "do not mutate vuex store state outside mutation handlers.");
+    }
+  }, { deep: true, flush: "sync" });
+}
+function getNestedState(state2, path) {
+  return path.reduce(function(state22, key) {
+    return state22[key];
+  }, state2);
+}
+function unifyObjectStyle(type, payload, options) {
+  if (isObject(type) && type.type) {
+    options = payload;
+    payload = type;
+    type = type.type;
+  }
+  {
+    assert(typeof type === "string", "expects string as the type, but found " + typeof type + ".");
+  }
+  return { type, payload, options };
+}
+var Module = function Module2(rawModule, runtime) {
+  this.runtime = runtime;
+  this._children = /* @__PURE__ */ Object.create(null);
+  this._rawModule = rawModule;
+  var rawState = rawModule.state;
+  this.state = (typeof rawState === "function" ? rawState() : rawState) || {};
+};
+var prototypeAccessors$1 = { namespaced: { configurable: true } };
+prototypeAccessors$1.namespaced.get = function() {
+  return !!this._rawModule.namespaced;
+};
+Module.prototype.addChild = function addChild(key, module2) {
+  this._children[key] = module2;
+};
+Module.prototype.removeChild = function removeChild(key) {
+  delete this._children[key];
+};
+Module.prototype.getChild = function getChild(key) {
+  return this._children[key];
+};
+Module.prototype.hasChild = function hasChild(key) {
+  return key in this._children;
+};
+Module.prototype.update = function update(rawModule) {
+  this._rawModule.namespaced = rawModule.namespaced;
+  if (rawModule.actions) {
+    this._rawModule.actions = rawModule.actions;
+  }
+  if (rawModule.mutations) {
+    this._rawModule.mutations = rawModule.mutations;
+  }
+  if (rawModule.getters) {
+    this._rawModule.getters = rawModule.getters;
+  }
+};
+Module.prototype.forEachChild = function forEachChild(fn) {
+  forEachValue(this._children, fn);
+};
+Module.prototype.forEachGetter = function forEachGetter(fn) {
+  if (this._rawModule.getters) {
+    forEachValue(this._rawModule.getters, fn);
+  }
+};
+Module.prototype.forEachAction = function forEachAction(fn) {
+  if (this._rawModule.actions) {
+    forEachValue(this._rawModule.actions, fn);
+  }
+};
+Module.prototype.forEachMutation = function forEachMutation(fn) {
+  if (this._rawModule.mutations) {
+    forEachValue(this._rawModule.mutations, fn);
+  }
+};
+Object.defineProperties(Module.prototype, prototypeAccessors$1);
+var ModuleCollection = function ModuleCollection2(rawRootModule) {
+  this.register([], rawRootModule, false);
+};
+ModuleCollection.prototype.get = function get(path) {
+  return path.reduce(function(module2, key) {
+    return module2.getChild(key);
+  }, this.root);
+};
+ModuleCollection.prototype.getNamespace = function getNamespace(path) {
+  var module2 = this.root;
+  return path.reduce(function(namespace, key) {
+    module2 = module2.getChild(key);
+    return namespace + (module2.namespaced ? key + "/" : "");
+  }, "");
+};
+ModuleCollection.prototype.update = function update$1(rawRootModule) {
+  update2([], this.root, rawRootModule);
+};
+ModuleCollection.prototype.register = function register(path, rawModule, runtime) {
+  var this$1$1 = this;
+  if (runtime === void 0)
+    runtime = true;
+  {
+    assertRawModule(path, rawModule);
+  }
+  var newModule = new Module(rawModule, runtime);
+  if (path.length === 0) {
+    this.root = newModule;
+  } else {
+    var parent = this.get(path.slice(0, -1));
+    parent.addChild(path[path.length - 1], newModule);
+  }
+  if (rawModule.modules) {
+    forEachValue(rawModule.modules, function(rawChildModule, key) {
+      this$1$1.register(path.concat(key), rawChildModule, runtime);
+    });
+  }
+};
+ModuleCollection.prototype.unregister = function unregister(path) {
+  var parent = this.get(path.slice(0, -1));
+  var key = path[path.length - 1];
+  var child = parent.getChild(key);
+  if (!child) {
+    {
+      console.warn(
+        "[vuex] trying to unregister module '" + key + "', which is not registered"
+      );
+    }
+    return;
+  }
+  if (!child.runtime) {
+    return;
+  }
+  parent.removeChild(key);
+};
+ModuleCollection.prototype.isRegistered = function isRegistered(path) {
+  var parent = this.get(path.slice(0, -1));
+  var key = path[path.length - 1];
+  if (parent) {
+    return parent.hasChild(key);
+  }
+  return false;
+};
+function update2(path, targetModule, newModule) {
+  {
+    assertRawModule(path, newModule);
+  }
+  targetModule.update(newModule);
+  if (newModule.modules) {
+    for (var key in newModule.modules) {
+      if (!targetModule.getChild(key)) {
+        {
+          console.warn(
+            "[vuex] trying to add a new module '" + key + "' on hot reloading, manual reload is needed"
+          );
+        }
+        return;
+      }
+      update2(
+        path.concat(key),
+        targetModule.getChild(key),
+        newModule.modules[key]
+      );
+    }
+  }
+}
+var functionAssert = {
+  assert: function(value) {
+    return typeof value === "function";
+  },
+  expected: "function"
+};
+var objectAssert = {
+  assert: function(value) {
+    return typeof value === "function" || typeof value === "object" && typeof value.handler === "function";
+  },
+  expected: 'function or object with "handler" function'
+};
+var assertTypes = {
+  getters: functionAssert,
+  mutations: functionAssert,
+  actions: objectAssert
+};
+function assertRawModule(path, rawModule) {
+  Object.keys(assertTypes).forEach(function(key) {
+    if (!rawModule[key]) {
+      return;
+    }
+    var assertOptions = assertTypes[key];
+    forEachValue(rawModule[key], function(value, type) {
+      assert(
+        assertOptions.assert(value),
+        makeAssertionMessage(path, key, type, value, assertOptions.expected)
+      );
+    });
+  });
+}
+function makeAssertionMessage(path, key, type, value, expected) {
+  var buf = key + " should be " + expected + ' but "' + key + "." + type + '"';
+  if (path.length > 0) {
+    buf += ' in module "' + path.join(".") + '"';
+  }
+  buf += " is " + JSON.stringify(value) + ".";
+  return buf;
+}
+function createStore(options) {
+  return new Store(options);
+}
+var Store = function Store2(options) {
+  var this$1$1 = this;
+  if (options === void 0)
+    options = {};
+  {
+    assert(typeof Promise !== "undefined", "vuex requires a Promise polyfill in this browser.");
+    assert(this instanceof Store2, "store must be called with the new operator.");
+  }
+  var plugins = options.plugins;
+  if (plugins === void 0)
+    plugins = [];
+  var strict = options.strict;
+  if (strict === void 0)
+    strict = false;
+  var devtools2 = options.devtools;
+  this._committing = false;
+  this._actions = /* @__PURE__ */ Object.create(null);
+  this._actionSubscribers = [];
+  this._mutations = /* @__PURE__ */ Object.create(null);
+  this._wrappedGetters = /* @__PURE__ */ Object.create(null);
+  this._modules = new ModuleCollection(options);
+  this._modulesNamespaceMap = /* @__PURE__ */ Object.create(null);
+  this._subscribers = [];
+  this._makeLocalGettersCache = /* @__PURE__ */ Object.create(null);
+  this._scope = null;
+  this._devtools = devtools2;
+  var store = this;
+  var ref2 = this;
+  var dispatch2 = ref2.dispatch;
+  var commit2 = ref2.commit;
+  this.dispatch = function boundDispatch(type, payload) {
+    return dispatch2.call(store, type, payload);
+  };
+  this.commit = function boundCommit(type, payload, options2) {
+    return commit2.call(store, type, payload, options2);
+  };
+  this.strict = strict;
+  var state2 = this._modules.root.state;
+  installModule(this, state2, [], this._modules.root);
+  resetStoreState(this, state2);
+  plugins.forEach(function(plugin2) {
+    return plugin2(this$1$1);
+  });
+};
+var prototypeAccessors = { state: { configurable: true } };
+Store.prototype.install = function install(app, injectKey) {
+  app.provide(injectKey || storeKey, this);
+  app.config.globalProperties.$store = this;
+  this._devtools !== void 0 ? this._devtools : true;
+};
+prototypeAccessors.state.get = function() {
+  return this._state.data;
+};
+prototypeAccessors.state.set = function(v) {
+  {
+    assert(false, "use store.replaceState() to explicit replace store state.");
+  }
+};
+Store.prototype.commit = function commit(_type, _payload, _options) {
+  var this$1$1 = this;
+  var ref2 = unifyObjectStyle(_type, _payload, _options);
+  var type = ref2.type;
+  var payload = ref2.payload;
+  var options = ref2.options;
+  var mutation = { type, payload };
+  var entry = this._mutations[type];
+  if (!entry) {
+    {
+      console.error("[vuex] unknown mutation type: " + type);
+    }
+    return;
+  }
+  this._withCommit(function() {
+    entry.forEach(function commitIterator(handler) {
+      handler(payload);
+    });
+  });
+  this._subscribers.slice().forEach(function(sub) {
+    return sub(mutation, this$1$1.state);
+  });
+  if (options && options.silent) {
+    console.warn(
+      "[vuex] mutation type: " + type + ". Silent option has been removed. Use the filter functionality in the vue-devtools"
+    );
+  }
+};
+Store.prototype.dispatch = function dispatch(_type, _payload) {
+  var this$1$1 = this;
+  var ref2 = unifyObjectStyle(_type, _payload);
+  var type = ref2.type;
+  var payload = ref2.payload;
+  var action = { type, payload };
+  var entry = this._actions[type];
+  if (!entry) {
+    {
+      console.error("[vuex] unknown action type: " + type);
+    }
+    return;
+  }
+  try {
+    this._actionSubscribers.slice().filter(function(sub) {
+      return sub.before;
+    }).forEach(function(sub) {
+      return sub.before(action, this$1$1.state);
+    });
+  } catch (e2) {
+    {
+      console.warn("[vuex] error in before action subscribers: ");
+      console.error(e2);
+    }
+  }
+  var result = entry.length > 1 ? Promise.all(entry.map(function(handler) {
+    return handler(payload);
+  })) : entry[0](payload);
+  return new Promise(function(resolve2, reject) {
+    result.then(function(res) {
+      try {
+        this$1$1._actionSubscribers.filter(function(sub) {
+          return sub.after;
+        }).forEach(function(sub) {
+          return sub.after(action, this$1$1.state);
+        });
+      } catch (e2) {
+        {
+          console.warn("[vuex] error in after action subscribers: ");
+          console.error(e2);
+        }
+      }
+      resolve2(res);
+    }, function(error) {
+      try {
+        this$1$1._actionSubscribers.filter(function(sub) {
+          return sub.error;
+        }).forEach(function(sub) {
+          return sub.error(action, this$1$1.state, error);
+        });
+      } catch (e2) {
+        {
+          console.warn("[vuex] error in error action subscribers: ");
+          console.error(e2);
+        }
+      }
+      reject(error);
+    });
+  });
+};
+Store.prototype.subscribe = function subscribe(fn, options) {
+  return genericSubscribe(fn, this._subscribers, options);
+};
+Store.prototype.subscribeAction = function subscribeAction(fn, options) {
+  var subs = typeof fn === "function" ? { before: fn } : fn;
+  return genericSubscribe(subs, this._actionSubscribers, options);
+};
+Store.prototype.watch = function watch$1(getter, cb, options) {
+  var this$1$1 = this;
+  {
+    assert(typeof getter === "function", "store.watch only accepts a function.");
+  }
+  return watch(function() {
+    return getter(this$1$1.state, this$1$1.getters);
+  }, cb, Object.assign({}, options));
+};
+Store.prototype.replaceState = function replaceState(state2) {
+  var this$1$1 = this;
+  this._withCommit(function() {
+    this$1$1._state.data = state2;
+  });
+};
+Store.prototype.registerModule = function registerModule(path, rawModule, options) {
+  if (options === void 0)
+    options = {};
+  if (typeof path === "string") {
+    path = [path];
+  }
+  {
+    assert(Array.isArray(path), "module path must be a string or an Array.");
+    assert(path.length > 0, "cannot register the root module by using registerModule.");
+  }
+  this._modules.register(path, rawModule);
+  installModule(this, this.state, path, this._modules.get(path), options.preserveState);
+  resetStoreState(this, this.state);
+};
+Store.prototype.unregisterModule = function unregisterModule(path) {
+  var this$1$1 = this;
+  if (typeof path === "string") {
+    path = [path];
+  }
+  {
+    assert(Array.isArray(path), "module path must be a string or an Array.");
+  }
+  this._modules.unregister(path);
+  this._withCommit(function() {
+    var parentState = getNestedState(this$1$1.state, path.slice(0, -1));
+    delete parentState[path[path.length - 1]];
+  });
+  resetStore(this);
+};
+Store.prototype.hasModule = function hasModule(path) {
+  if (typeof path === "string") {
+    path = [path];
+  }
+  {
+    assert(Array.isArray(path), "module path must be a string or an Array.");
+  }
+  return this._modules.isRegistered(path);
+};
+Store.prototype.hotUpdate = function hotUpdate(newOptions) {
+  this._modules.update(newOptions);
+  resetStore(this, true);
+};
+Store.prototype._withCommit = function _withCommit(fn) {
+  var committing = this._committing;
+  this._committing = true;
+  fn();
+  this._committing = committing;
+};
+Object.defineProperties(Store.prototype, prototypeAccessors);
 class Request {
   constructor(options = {}) {
     this.baseUrl = options.baseUrl || "";
@@ -8782,7 +9592,7 @@ function fullKey(key) {
   const appid = "default";
   return `${NAMESPACE_ROOT}:${appid}:${key}`;
 }
-function getUni$9() {
+function getUni$a() {
   const raw = resolveUniRuntime();
   const u = raw != null && typeof raw === "object" ? raw : void 0;
   if (!u || typeof u.getStorageSync !== "function") {
@@ -8790,12 +9600,12 @@ function getUni$9() {
   }
   return u;
 }
-function get(key) {
+function get2(key) {
   const fk = fullKey(key);
   if (cache.has(fk))
     return cache.get(fk);
   try {
-    const raw = getUni$9().getStorageSync(fk);
+    const raw = getUni$a().getStorageSync(fk);
     if (raw === "" || raw === null || raw === void 0) {
       cache.set(fk, void 0);
       return void 0;
@@ -8812,7 +9622,7 @@ function safeRead(key) {
   if (cache.has(fk))
     return { ok: true, value: cache.get(fk) };
   try {
-    const raw = getUni$9().getStorageSync(fk);
+    const raw = getUni$a().getStorageSync(fk);
     if (raw === "" || raw === null || raw === void 0) {
       cache.set(fk, void 0);
       return { ok: true, value: void 0 };
@@ -8833,7 +9643,7 @@ function set(key, value) {
   cache.set(fk, value);
   knownKeys.add(fk);
   try {
-    getUni$9().setStorageSync(fk, value);
+    getUni$a().setStorageSync(fk, value);
   } catch (_a) {
   }
 }
@@ -8841,14 +9651,14 @@ function remove(key) {
   const fk = fullKey(key);
   cache.set(fk, void 0);
   try {
-    getUni$9().removeStorageSync(fk);
+    getUni$a().removeStorageSync(fk);
   } catch (_a) {
   }
 }
 function batchGet(keys) {
   const out = {};
   for (const k of keys)
-    out[k] = get(k);
+    out[k] = get2(k);
   return out;
 }
 function batchSet(entries) {
@@ -8858,7 +9668,7 @@ function batchSet(entries) {
 function clearNamespace() {
   let uni2;
   try {
-    uni2 = getUni$9();
+    uni2 = getUni$a();
   } catch (_a) {
   }
   for (const fk of Array.from(knownKeys)) {
@@ -8875,7 +9685,7 @@ function __resetCache() {
   knownKeys.clear();
 }
 const storage = {
-  get,
+  get: get2,
   set,
   remove,
   safeRead,
@@ -9637,7 +10447,7 @@ function getCurrentRouteWithQuery(pageVm) {
   }
   return getCurrentRoute(vm);
 }
-function getUni$8() {
+function getUni$9() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -9645,7 +10455,7 @@ function getLaunchScene(override) {
   if (override !== void 0 && override !== null && override !== "") {
     return String(override);
   }
-  const u = getUni$8();
+  const u = getUni$9();
   if (typeof (u === null || u === void 0 ? void 0 : u.getLaunchOptionsSync) !== "function")
     return "";
   if (!isMp())
@@ -9656,7 +10466,7 @@ function getLaunchScene(override) {
     return scene === void 0 || scene === null ? "" : String(scene);
   }, "");
 }
-function getUni$7() {
+function getUni$8() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -9667,7 +10477,7 @@ function getPushClientId(opts = {}) {
       resolve2({ ok: false, cid: "", reason: "disabled" });
       return;
     }
-    const u = getUni$7();
+    const u = getUni$8();
     if (!u || typeof u.getPushClientId !== "function") {
       resolve2({ ok: false, cid: "", reason: "unsupported" });
       return;
@@ -10052,7 +10862,7 @@ function handleError(app, e2) {
     }, 0);
   }, void 0);
 }
-function getUni$6() {
+function getUni$7() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -10075,7 +10885,7 @@ const uniAppHookRegistry = {
 function tryBindUniAppLifecycle(app, opts = {}) {
   if (!shouldBindUniAppLifecycle())
     return false;
-  const u = getUni$6();
+  const u = getUni$7();
   if (!u)
     return false;
   if (!uniAppHookRegistry.showBound && typeof u.onAppShow === "function") {
@@ -10093,7 +10903,7 @@ function tryBindUniAppLifecycle(app, opts = {}) {
 function unbindUniAppLifecycle() {
   if (!uniAppHookRegistry.showBound && !uniAppHookRegistry.hideBound)
     return;
-  const cur = getUni$6();
+  const cur = getUni$7();
   if (uniAppHookRegistry.showBound && uniAppHookRegistry.appShowCb && (cur === null || cur === void 0 ? void 0 : cur.offAppShow)) {
     tryRun(() => cur.offAppShow(uniAppHookRegistry.appShowCb), void 0);
   }
@@ -10162,7 +10972,7 @@ function bindLifecycle(app, opts = {}) {
     }
   };
 }
-const STAT_VERSION_PUBLIC = "5.15";
+const STAT_VERSION_PUBLIC = "5.23";
 const STAT_URL = "https://tongji.dcloud.io/uni/stat";
 const STAT_H5_URL = "https://tongji.dcloud.io/uni/stat.gif";
 const REPORT_INTERVAL_SEC = 10;
@@ -10540,6 +11350,18 @@ function createCollector(deps) {
       var _a, _b, _c, _d, _e;
       if (!deps.queue.shouldFlush(force))
         return;
+      if (deps.isNetworkOffline) {
+        let offline = false;
+        try {
+          offline = yield deps.isNetworkOffline();
+        } catch (_f) {
+          offline = false;
+        }
+        if (offline) {
+          logger.warn("[uni统计 2.0] 当前无网络，延后 flush");
+          return;
+        }
+      }
       const snapshot = deps.queue.flush();
       if (!snapshot)
         return;
@@ -10629,6 +11451,18 @@ function createCollector(deps) {
   }
   function recoverRetry() {
     return __awaiter(this, void 0, void 0, function* () {
+      if (deps.isNetworkOffline) {
+        let offline = false;
+        try {
+          offline = yield deps.isNetworkOffline();
+        } catch (_a) {
+          offline = false;
+        }
+        if (offline) {
+          logger.warn("[uni统计 2.0] 当前无网络，延后续传重试");
+          return;
+        }
+      }
       const items = deps.retry.loadAll();
       if (items.length === 0)
         return;
@@ -10693,7 +11527,7 @@ function createCollector(deps) {
   }
   return { report, flush: flush2, recoverRetry, destroy };
 }
-function getUni$5() {
+function getUni$6() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -10726,7 +11560,7 @@ function createHttpChannel(opts = {}) {
       if (tryImageRequest(payload, h5Url))
         return Promise.resolve();
     }
-    const u = getUni$5();
+    const u = getUni$6();
     if (!u || typeof u.request !== "function") {
       return Promise.reject(new Error("uni.request unavailable"));
     }
@@ -10768,7 +11602,7 @@ function createHttpChannel(opts = {}) {
   return {
     name: "1.0",
     available() {
-      const u = getUni$5();
+      const u = getUni$6();
       return !!(u && typeof u.request === "function");
     },
     send(payload) {
@@ -10789,7 +11623,7 @@ function createHttpChannel(opts = {}) {
 }
 const WEBTRACK_API_PATH = "/WebTrack";
 const WEBTRACK_BEACON_PATH = "/WebTrack.gif";
-function getUni$4() {
+function getUni$5() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -10981,7 +11815,7 @@ function createImageChannel(opts = {}) {
     return url;
   }
   function webTrackGetViaRequest(url) {
-    const u = getUni$4();
+    const u = getUni$5();
     if (!u || typeof u.request !== "function") {
       return Promise.reject(new PermanentChannelError("当前环境无法完成统计上报"));
     }
@@ -11023,7 +11857,7 @@ function createImageChannel(opts = {}) {
   }
   function onceH5(payload) {
     const g = getGlobalObject();
-    const u = getUni$4();
+    const u = getUni$5();
     const hasRequest = !!(u && typeof u.request === "function");
     if (preferBeacon && typeof g.fetch === "function") {
       return fetchBeaconAwait(preflightUrl(payload, WEBTRACK_BEACON_PATH), timeoutMs);
@@ -11227,8 +12061,25 @@ function createStatDataBuilder(deps) {
   }
   return { build };
 }
+function normalizeChannelValue(value) {
+  if (typeof value === "string")
+    return value;
+  if (typeof value === "number" && Number.isFinite(value))
+    return String(value);
+  return "";
+}
+function getAppChannel() {
+  if (!isApp())
+    return "";
+  const plus = getGlobalObject().plus;
+  const raw = tryRun(() => {
+    var _a;
+    return (_a = plus === null || plus === void 0 ? void 0 : plus.runtime) === null || _a === void 0 ? void 0 : _a.channel;
+  }, void 0);
+  return normalizeChannelValue(raw);
+}
 let cachedStatic = null;
-function getUni$3() {
+function getUni$4() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -11259,7 +12110,7 @@ function mergeSystemSnapshots(...parts) {
   return out;
 }
 function mergedSystemInfo() {
-  const u = getUni$3();
+  const u = getUni$4();
   const sync = u && typeof u.getSystemInfoSync === "function" ? tryRun(() => u.getSystemInfoSync(), null) : null;
   const device = u && typeof u.getDeviceInfo === "function" ? tryRun(() => u.getDeviceInfo(), null) : null;
   const appBase = u && typeof u.getAppBaseInfo === "function" ? tryRun(() => u.getAppBaseInfo(), null) : null;
@@ -11341,7 +12192,7 @@ function getLocaleAndScreen() {
   };
 }
 let cached$1 = null;
-function getUni$2() {
+function getUni$3() {
   const u = resolveUniRuntime();
   return u != null && typeof u === "object" ? u : void 0;
 }
@@ -11349,7 +12200,7 @@ function getPlus() {
   return getGlobalObject().plus;
 }
 function getMpTdaid(platform) {
-  const u = getUni$2();
+  const u = getUni$3();
   switch (platform) {
     case "wx":
     case "qq": {
@@ -11542,7 +12393,7 @@ function add(api, handlers) {
       installedFanout.delete(api);
       if (prev) {
         try {
-          getUni$1().removeInterceptor(api, prev);
+          getUni$2().removeInterceptor(api, prev);
         } catch (_a2) {
         }
       }
@@ -11596,7 +12447,7 @@ function reinstall(api) {
     return;
   const fanout = buildFanout(set2);
   try {
-    const uni2 = getUni$1();
+    const uni2 = getUni$2();
     const prev = installedFanout.get(api);
     if (prev) {
       try {
@@ -11609,7 +12460,7 @@ function reinstall(api) {
   } catch (_b) {
   }
 }
-function getUni$1() {
+function getUni$2() {
   const raw = resolveUniRuntime();
   const u = raw != null && typeof raw === "object" ? raw : void 0;
   if (!u)
@@ -11766,6 +12617,91 @@ function selectChannel(opts) {
   }
   logger.warn("[uni统计 2.0] 无可用上报线路");
   return void 0;
+}
+const DEFAULT_RESULT = { net: "unknown", raw: "" };
+const NET_MAP = {
+  wifi: "wifi",
+  "2g": "2g",
+  "3g": "3g",
+  "4g": "4g",
+  "5g": "5g",
+  ethernet: "ethernet",
+  none: "none",
+  unknown: "unknown"
+};
+function getUni$1() {
+  const u = resolveUniRuntime();
+  return u != null && typeof u === "object" ? u : void 0;
+}
+function normalizeNet(raw) {
+  var _a;
+  if (typeof raw !== "string" || raw.length === 0)
+    return "unknown";
+  return (_a = NET_MAP[raw.toLowerCase()]) !== null && _a !== void 0 ? _a : "unknown";
+}
+function getNet(timeoutMs = 1500) {
+  return new Promise((resolve2) => {
+    const u = getUni$1();
+    if (!u || typeof u.getNetworkType !== "function") {
+      resolve2(DEFAULT_RESULT);
+      return;
+    }
+    let settled = false;
+    const finish = (r) => {
+      if (settled)
+        return;
+      settled = true;
+      resolve2(r);
+    };
+    const timer = setTimeout(() => finish(DEFAULT_RESULT), timeoutMs);
+    tryRun(() => u.getNetworkType({
+      success: (res) => {
+        var _a;
+        clearTimeout(timer);
+        const raw = (_a = res === null || res === void 0 ? void 0 : res.networkType) !== null && _a !== void 0 ? _a : "";
+        finish({ net: normalizeNet(raw), raw });
+      },
+      fail: () => {
+        clearTimeout(timer);
+        finish(DEFAULT_RESULT);
+      }
+    }), void 0);
+  });
+}
+function onChange(cb) {
+  const u = getUni$1();
+  if (!u || typeof u.onNetworkStatusChange !== "function") {
+    return () => {
+    };
+  }
+  const wrapped = (res) => {
+    var _a;
+    const raw = (_a = res === null || res === void 0 ? void 0 : res.networkType) !== null && _a !== void 0 ? _a : "";
+    const net = (res === null || res === void 0 ? void 0 : res.isConnected) === false ? "none" : normalizeNet(raw);
+    tryRun(() => cb({ net, raw }), void 0);
+  };
+  tryRun(() => u.onNetworkStatusChange(wrapped), void 0);
+  return () => {
+    if (typeof u.offNetworkStatusChange === "function") {
+      tryRun(() => u.offNetworkStatusChange(wrapped), void 0);
+    }
+  };
+}
+function isOfflineNetResult(r) {
+  return r.net === "none";
+}
+function isNetworkOffline() {
+  return __awaiter(this, void 0, void 0, function* () {
+    const r = yield getNet();
+    return isOfflineNetResult(r);
+  });
+}
+function onNetworkOnline(cb) {
+  return onChange((r) => {
+    if (isOfflineNetResult(r))
+      return;
+    cb();
+  });
 }
 const STORAGE_KEY$1 = "queue";
 const DEFAULT_SINGLE_EVENT_MAX_BYTES = SINGLE_EVENT_MAX_BYTES;
@@ -12073,6 +13009,13 @@ class StatApp {
     if (!overrides.skipRecoverRetry) {
       void this.collector.recoverRetry().catch((e2) => logger.warn("[uni统计 2.0] recoverRetry failed", e2));
     }
+    this.uninstallNetworkWatch = tryRun(() => onNetworkOnline(() => {
+      const c = this.collector;
+      if (!c)
+        return;
+      void c.recoverRetry().catch((e2) => logger.warn("[uni统计 2.0] recoverRetry on online failed", e2));
+      void c.flush(true).catch((e2) => logger.warn("[uni统计 2.0] flush on online failed", e2));
+    }), void 0);
     this.installed = true;
   }
   /**
@@ -12135,6 +13078,10 @@ ${(_a = err.stack) !== null && _a !== void 0 ? _a : ""}` : typeof err === "strin
       tryRun(() => this.uninstallInterceptors(), void 0);
     }
     this.uninstallInterceptors = void 0;
+    if (this.uninstallNetworkWatch) {
+      tryRun(() => this.uninstallNetworkWatch(), void 0);
+    }
+    this.uninstallNetworkWatch = void 0;
     if (this.collector) {
       tryRun(() => this.collector.destroy(), void 0);
     }
@@ -12146,15 +13093,27 @@ ${(_a = err.stack) !== null && _a !== void 0 ? _a : ""}` : typeof err === "strin
     this.config = void 0;
     this.installed = false;
   }
+  /**
+   * 解析上行渠道字段 `ch`。
+   *
+   * 优先级：显式配置（manifest / install 入参）> `plus.runtime.channel`（云打包渠道包）> `''`。
+   * 与私有版一致，默认从原生运行时读取；仅当业务方显式传入非空 `ch` 时才覆盖。
+   */
+  resolveChannel(explicit) {
+    if (typeof explicit === "string" && explicit.length > 0) {
+      return explicit;
+    }
+    return getAppChannel();
+  }
   normalizeConfig(c) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d;
     return {
       ak: (_a = c.ak) !== null && _a !== void 0 ? _a : getAppId$1(),
       v: c.v,
-      ch: (_b = c.ch) !== null && _b !== void 0 ? _b : "",
-      version: (_c = c.version) !== null && _c !== void 0 ? _c : "image",
-      backgroundTimeoutSec: (_d = c.backgroundTimeoutSec) !== null && _d !== void 0 ? _d : 300,
-      pageInactiveTimeoutSec: (_e = c.pageInactiveTimeoutSec) !== null && _e !== void 0 ? _e : 1800,
+      ch: this.resolveChannel(c.ch),
+      version: (_b = c.version) !== null && _b !== void 0 ? _b : "image",
+      backgroundTimeoutSec: (_c = c.backgroundTimeoutSec) !== null && _c !== void 0 ? _c : 300,
+      pageInactiveTimeoutSec: (_d = c.pageInactiveTimeoutSec) !== null && _d !== void 0 ? _d : 1800,
       reportIntervalSec: typeof c.reportIntervalSec === "number" ? c.reportIntervalSec : REPORT_INTERVAL_SEC,
       // collectItems 默认值与私有版严格对齐：push 默认关闭、页面日志默认开启
       enablePush: c.enablePush === true,
@@ -12243,7 +13202,8 @@ ${(_a = err.stack) !== null && _a !== void 0 ? _a : ""}` : typeof err === "strin
       config: { usv: STAT_VERSION_PUBLIC },
       nowMs,
       nowSec,
-      firstFlushDeferMs: getRawPlatform() === "mp-weixin" && MP_WEIXIN_USE_PRELOAD_ASSETS_REPORT ? MP_WEIXIN_PRELOAD_FIRST_FLUSH_DELAY_MS : 0
+      firstFlushDeferMs: getRawPlatform() === "mp-weixin" && MP_WEIXIN_USE_PRELOAD_ASSETS_REPORT ? MP_WEIXIN_PRELOAD_FIRST_FLUSH_DELAY_MS : 0,
+      isNetworkOffline
     };
     return Object.assign(base, patch2);
   }
@@ -12490,8 +13450,15 @@ function mountUniReport(app) {
 }
 installPublicStat();
 const createLifeCycleHook = (lifecycle, flag = 0) => (hook, target = getCurrentInstance()) => {
-  !isInSSRComponentSetup && injectHook(lifecycle, hook, target);
+  if (isInSSRComponentSetup)
+    return;
+  injectHook(lifecycle, hook, target);
 };
+const onShow = /* @__PURE__ */ createLifeCycleHook(
+  ON_SHOW,
+  2
+  /* HookFlags.PAGE */
+);
 const onLoad = /* @__PURE__ */ createLifeCycleHook(
   ON_LOAD,
   2
@@ -12511,6 +13478,7 @@ exports.$http = $http;
 exports._export_sfc = _export_sfc;
 exports.computed = computed;
 exports.createSSRApp = createSSRApp;
+exports.createStore = createStore;
 exports.e = e;
 exports.f = f;
 exports.index = index;
@@ -12520,10 +13488,13 @@ exports.o = o;
 exports.onLoad = onLoad;
 exports.onPullDownRefresh = onPullDownRefresh;
 exports.onReachBottom = onReachBottom;
+exports.onShow = onShow;
 exports.p = p;
 exports.reactive = reactive;
 exports.ref = ref;
 exports.resolveComponent = resolveComponent;
 exports.s = s$1;
 exports.t = t;
+exports.useStore = useStore;
+exports.watch = watch;
 //# sourceMappingURL=../../.sourcemap/mp-weixin/common/vendor.js.map

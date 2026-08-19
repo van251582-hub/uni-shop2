@@ -54,12 +54,11 @@
 </template>
 
 <script setup>
-	import {
-		ref
-	} from 'vue'
-	import {
-		onLoad
-	} from '@dcloudio/uni-app'
+	import {ref} from 'vue'
+	import {onLoad} from '@dcloudio/uni-app'
+	import { useTabBarBadge } from '@/mixins/tabbar-badge.js'
+	
+	useTabBarBadge()
 
 	// 1. 响应式数据
 	const swiperList = ref([])
