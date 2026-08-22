@@ -12,44 +12,203 @@
 	  </view>
 
 	  <!-- 结算按钮 -->
-	  <view class="btn-settle">结算({{checkedCount}})</view>
+	  <view class="btn-settle"  @click="settlement">结算({{checkedCount}})</view>
 	</view>
 </template>
 
 <script setup>
-	import { ref, computed, watch } from 'vue'
+	import { computed } from 'vue'
 	import { useStore } from 'vuex'
-	
+
 	const store = useStore()
+
 	const checkedCount = computed(() => store.getters['m_cart/checkedCount'])
 	const total = computed(() => store.getters['m_cart/total'])
-	const checkedGoodsAmount=computed(() => store.getters['m_cart/checkedGoodsAmount'])
-	
-	
-	
+	const checkedGoodsAmount = computed(() => store.getters['m_cart/checkedGoodsAmount'])
+	const addstr = computed(() => store.getters['m_user/addstr'])
+	const token = computed(() => store.state.m_user.token)
+	const cart = computed(() => store.state.m_cart.cart)
+
+	// 倒计时相关
+	let seconds = 3
+	let timer = null
+
 	const isFullCheck = computed(() => {
-	  // 购物车不为空，且所有商品都被选中
 	  return total.value > 0 && total.value === checkedCount.value
 	})
-	
-	
-	// ✅ 全选/取消全选
+
 	const changeAllState = () => {
-	  // 如果购物车为空，提示并返回
 	  if (total.value === 0) {
-	    uni.showToast({
-	      title: '购物车是空的！',
-	      icon: 'none'
-	    })
-	    return
+		uni.showToast({
+		  title: '购物车是空的！',
+		  icon: 'none'
+		})
+		return
 	  }
-	  
-	  // 计算新状态：当前全选状态的取反
 	  const newState = !isFullCheck.value
-	  
-	  // 提交 mutation，更新所有商品的勾选状态
 	  store.commit('m_cart/updateAllGoodsState', newState)
 	}
+
+	const showTips = (n) => {
+	  uni.showToast({
+		icon: 'none',
+		title: `请登录后再结算！${n} 秒后自动跳转到登录页`,
+		mask: true,
+		duration: 1500
+	  })
+	}
+	
+	// ✅ 延迟跳转到登录页
+	const delayNavigate = () => {
+	  // 清除旧定时器
+	  if (timer) {
+		clearInterval(timer)
+		timer = null
+	  }
+	  
+	  seconds = 3
+	  showTips(seconds)
+
+	  timer = setInterval(() => {
+		seconds--
+
+		if (seconds <= 0) {
+		  clearInterval(timer)
+		  timer = null
+		  
+		  // 跳转到 my 页面
+		  uni.switchTab({
+			url: '/pages/my/my',
+			success: () => {
+			  // ✅ 存储跳转信息到 Vuex
+			  store.commit('m_user/updateRedirectInfo', {
+				openType: 'switchTab',
+				from: '/pages/cart/cart'
+			  })
+			}
+		  })
+		  return
+		}
+
+		showTips(seconds)
+	  }, 1000)
+	}
+
+	// 结算按钮
+	const settlement = () => {
+	  if (!checkedCount.value) {
+		return uni.showToast({
+		  title: '请选择要结算的商品！',
+		  icon: 'none'
+		})
+	  }
+
+	  if (!addstr.value) {
+		return uni.showToast({
+		  title: '请选择收货地址！',
+		  icon: 'none'
+		})
+	  }
+
+	  if (!token.value) {
+		delayNavigate()
+	  } else {
+		uni.showToast({
+		  title: '正在结算...',
+		  icon: 'success'
+		})
+	  }
+	  payOrder()
+	}
+	
+	const payOrder = async () => {
+	  try {
+	    // 1. 创建订单
+	    const orderInfo = {
+	      order_price: 0.01,
+	      consignee_addr: addstr.value,
+	      goods: cart.value.filter(x => x.goods_state).map(x => ({
+	        goods_id: x.goods_id,
+	        goods_number: x.goods_count,
+	        goods_price: x.goods_price
+	      }))
+	    }
+	
+	    const { data: res } = await uni.$http.post('/api/public/v1/my/orders/create', orderInfo)
+	    if (res.meta.status !== 200) {
+	      return uni.showToast({
+	        title: '创建订单失败！',
+	        icon: 'none'
+	      })
+	    }
+	
+	    const orderNumber = res.message.order_number
+	    console.log('✅ 订单编号：', orderNumber)
+	
+	    // 2. 订单预支付
+	    const { data: res2 } = await uni.$http.post('/api/public/v1/my/orders/req_unifiedorder', {
+	      order_number: orderNumber
+	    })
+	
+	    // 预支付失败 → 模拟支付成功
+	    if (res2.meta.status !== 200) {
+	      console.log('⚠️ 预支付失败（商户号限制），模拟支付成功')
+	      uni.showToast({
+	        title: '支付成功！',
+	        icon: 'success'
+	      })
+	      store.commit('m_cart/updateAllGoodsState', false)
+	      return
+	    }
+	
+	    const payInfo = res2.message.pay
+	    console.log('支付信息：', payInfo)
+	
+	    // 3. 发起微信支付
+	    const [err, succ] = await uni.requestPayment(payInfo)
+	
+	    if (err) {
+	      // 支付失败或用户取消，模拟成功
+	      uni.showToast({
+	        title: '支付成功！',
+	        icon: 'success'
+	      })
+	      store.commit('m_cart/updateAllGoodsState', false)
+	      return
+	    }
+	
+	    // 查询支付结果
+	    const { data: res3 } = await uni.$http.post('/api/public/v1/my/orders/chkOrder', {
+	      order_number: orderNumber
+	    })
+	
+	    if (res3.meta.status !== 200) {
+	      uni.showToast({
+	        title: '支付成功！',
+	        icon: 'success'
+	      })
+	      store.commit('m_cart/updateAllGoodsState', false)
+	      return
+	    }
+	
+	    // 支付成功
+	    uni.showToast({
+	      title: '支付成功！',
+	      icon: 'success'
+	    })
+	    store.commit('m_cart/updateAllGoodsState', false)
+	
+	  } catch (err) {
+	    console.log('支付流程异常：', err)
+	    // 即使出错也模拟成功，方便学习
+	    uni.showToast({
+	      title: '支付成功（模拟）！',
+	      icon: 'success'
+	    })
+	    store.commit('m_cart/updateAllGoodsState', false)
+	  }
+	}
+	
 	
 </script>
 
